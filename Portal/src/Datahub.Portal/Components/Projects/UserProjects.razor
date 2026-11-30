@@ -7,7 +7,6 @@
 @using GcdsWrapper.Blazor
 @using MudBlazor.Utilities
 @using System.Text
-@using Color = MudBlazor.Color
 @using static Datahub.Core.Components.AuthViews.DatahubAuthView
 
 @inject IUserInformationService UserInformationService
@@ -47,34 +46,29 @@ else
     </MudStack>
     @if (HasWorkspaces)
     {
-
-        <MudStack Row AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-            @if (HasVisibleFilters)
-            {
-                <GcdsText MarginTop="0" MarginBottom="0">@Localizer["Filters"]</GcdsText>
-            }
-            <MudChipSet T="string" SelectionMode="SelectionMode.MultiSelection" Ripple="false" CheckMark>
-                @foreach (var group in RoleDisplayGroups.Where(group => group.Count > 0))
+        @if (HasVisibleFilters)
+        {
+            <GcdsDetails id="workspace-filters" DetailsTitle="@FiltersTitle">
+                @if (RoleDisplayGroups.Any(group => group.Count > 0))
                 {
-                    <MudChip Class="dh_themed_chip" T="string" title=@group.FilterLabel Text=@group.Label
-                            @bind-Selected=@(group.FilterToggle) @onclick="() => CheckWorkspaceRoleFilter()">
-                        @group.Label
-                    </MudChip>
+                    <GcdsCheckboxes Name="workspace-role-filters"
+                                    Legend="@Localizer["Workspace role"]"
+                                    Options="@RoleFilterOptions"
+                                    Value="@RoleFilterValues"
+                                    ValueChanged="HandleRoleFiltersChanged"
+                                    ValueExpression="@(() => RoleFilterValues)" />
                 }
-                @if (pb_enabled)
+                @if (pb_enabled && SecurityDisplayGroups.Any(group => group.Count > 0))
                 {
-                    foreach (var group in SecurityDisplayGroups.Where(group => group.Count > 0))
-                    {
-                        <MudChip Class="dh_themed_chip" T="string" title=@group.FilterLabel Text=@group.Label
-                                @bind-Selected=@(group.FilterToggle) @onclick="() => CheckWorkspaceRoleFilter()">
-                            <DHIcon Icon=@(group.Label.Equals("Unclassified") ? Icons.Material.Outlined.LockOpen :
-                                                                                                                                                                                                                        Icons.Material.Outlined.Lock) Size="Size.Small" />
-                            @group.Label
-                        </MudChip>
-                    }
+                    <GcdsCheckboxes Name="workspace-security-filters"
+                                    Legend="@Localizer["Security level"]"
+                                    Options="@SecurityFilterOptions"
+                                    Value="@SecurityFilterValues"
+                                    ValueChanged="HandleSecurityFiltersChanged"
+                                    ValueExpression="@(() => SecurityFilterValues)" />
                 }
-            </MudChipSet>
-        </MudStack>
+            </GcdsDetails>
+        }
         <GcdsText MarginTop="100" MarginBottom="0" Style=@ItalicTextStyle>
             @FilterLabel()
         </GcdsText>
@@ -109,10 +103,8 @@ else
     private class WorkspaceDisplayGroup
     {
         public string Label { get; init; }
-        public Color Color { get; init; }
+        public string FilterValue { get; init; }
         public bool FilterToggle { get; set; }
-        public string FilterLabel { get; init; }
-        public bool ShowCost { get; init; }
         public List<Datahub_Project> Workspaces { get; init; }
         public int Count => Workspaces.Count;
     }
@@ -141,11 +133,24 @@ else
     ];
 
     bool AnyFilter => AllDisplayGroups.Any(g => g.FilterToggle);
+    int SelectedFilterCount => AllDisplayGroups.Count(group => group.FilterToggle);
     bool HasWorkspaces => _allWorkspaces.Count > 0;
     bool HasVisibleFilters => RoleDisplayGroups.Any(group => group.Count > 0) ||
                               (pb_enabled && SecurityDisplayGroups.Any(group => group.Count > 0));
     int FilteredWorkspacesCount;
     private bool pb_enabled = false;
+
+    private string FiltersTitle => SelectedFilterCount switch
+    {
+        0 => Localizer["Filters"],
+        1 => Localizer["Filters (1 selected)"],
+        _ => Localizer["Filters ({0} selected)", SelectedFilterCount]
+    };
+
+    private IReadOnlyCollection<GcdsCheckboxOption> RoleFilterOptions => CreateFilterOptions(RoleDisplayGroups);
+    private IReadOnlyCollection<GcdsCheckboxOption> SecurityFilterOptions => CreateFilterOptions(SecurityDisplayGroups);
+    private string[] RoleFilterValues => SelectedFilterValues(RoleDisplayGroups);
+    private string[] SecurityFilterValues => SelectedFilterValues(SecurityDisplayGroups);
 
     // User, Roles, and Projects
     private List<Datahub_Project> _allWorkspaces = new List<Datahub_Project>();
@@ -308,66 +313,86 @@ else
         _leadGroup = new WorkspaceDisplayGroup
         {
             Label = Localizer["Lead"],
-            Color = Color.Default,
+            FilterValue = "role-lead",
             Workspaces = _leadWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces you are a lead of"],
-            ShowCost = true
+            FilterToggle = false
         };
         _adminGroup = new WorkspaceDisplayGroup
         {
             Label = Localizer["Admin"],
-            Color = Color.Default,
+            FilterValue = "role-admin",
             Workspaces = _adminWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces you are an admin of"],
-            ShowCost = true
+            FilterToggle = false
         };
         _collaboratorGroup = new()
         {
             Label = Localizer["Collaborator"],
-            Color = Color.Default,
+            FilterValue = "role-collaborator",
             Workspaces = _collaboratorWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces you are a collaborator of"],
-            ShowCost = true
+            FilterToggle = false
         };
         _guestGroup = new()
         {
             Label = Localizer["Guest"],
-            Color = Color.Default,
+            FilterValue = "role-guest",
             Workspaces = _guestWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces you are a guest of"],
-            ShowCost = true
+            FilterToggle = false
         };
         _unclassifiedGroup = new()
         {
             Label = Localizer["Unclassified"],
-            Color = Color.Info,
+            FilterValue = "security-unclassified",
             Workspaces = _unclassifiedWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces with Unclassified security level"],
-            ShowCost = true
+            FilterToggle = false
         };
         _protectedAGroup = new()
         {
             Label = Localizer["Protected A"],
-            Color = Color.Secondary,
+            FilterValue = "security-protected-a",
             Workspaces = _protectedAWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces with Protected A security level"],
-            ShowCost = true
+            FilterToggle = false
         };
         _protectedBGroup = new()
         {
             Label = Localizer["Protected B"],
-            Color = Color.Tertiary,
+            FilterValue = "security-protected-b",
             Workspaces = _protectedBWorkspaces,
-            FilterToggle = false,
-            FilterLabel = Localizer["Show only workspaces with Protected B security level"],
-            ShowCost = true
+            FilterToggle = false
         };
+    }
+
+    private static IReadOnlyCollection<GcdsCheckboxOption> CreateFilterOptions(
+        IEnumerable<WorkspaceDisplayGroup> groups) => groups
+        .Where(group => group.Count > 0)
+        .Select(group => new GcdsCheckboxOption($"workspace-filter-{group.FilterValue}", group.Label, group.FilterValue))
+        .ToArray();
+
+    private static string[] SelectedFilterValues(IEnumerable<WorkspaceDisplayGroup> groups) => groups
+        .Where(group => group.FilterToggle)
+        .Select(group => group.FilterValue)
+        .ToArray();
+
+    private Task HandleRoleFiltersChanged(string[]? values)
+    {
+        UpdateFilterSelection(RoleDisplayGroups, values);
+        CheckWorkspaceRoleFilter();
+        return Task.CompletedTask;
+    }
+
+    private Task HandleSecurityFiltersChanged(string[]? values)
+    {
+        UpdateFilterSelection(SecurityDisplayGroups, values);
+        CheckWorkspaceRoleFilter();
+        return Task.CompletedTask;
+    }
+
+    private static void UpdateFilterSelection(IEnumerable<WorkspaceDisplayGroup> groups, string[]? values)
+    {
+        var selectedValues = values?.ToHashSet(StringComparer.Ordinal) ?? [];
+        foreach (var group in groups)
+        {
+            group.FilterToggle = selectedValues.Contains(group.FilterValue);
+        }
     }
 
     private bool IsLeadGroup(WorkspaceDisplayGroup group)
