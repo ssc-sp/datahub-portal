@@ -1,26 +1,15 @@
 @using Datahub.Core.Components.AuthViews
 @using Datahub.Core.Model.Projects
+@using GcdsWrapper.Blazor
 
 <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.Authenticated" ProjectAcronym="@ProjectAcronym">
-    <MudText Class="sr-only" Typo="Typo.h2">
-        @Localizer["Version Information"]
-    </MudText>
-
-    <MudStack Spacing="3">
-        <MudText Typo="Typo.h3">@Localizer["Workspace Version"]</MudText>
-        
-        <MudTooltip Text="@GetTooltipText()">
-            <MudPaper Elevation="0" Outlined Class="pa-3" Style="@GetVersionCardStyle()">
-                <MudStack row Spacing="2">                    
-                    <MudIcon Icon="@_versionIcon" Color="@_versionColor" Size="Size.Small" />
-                    <MudText Typo="Typo.h5" Class="font-weight-bold" Color="@_versionColor">
-                        @_workspaceVersionUIText
-                    </MudText>                    
-                </MudStack>
-            </MudPaper>
-        </MudTooltip>
-    </MudStack>
-
+    <MudTooltip Text="@GetTooltipText()">
+        <GcdsNotice NoticeRole="@GetNoticeRole()"
+                    NoticeTitle="@Localizer["Workspace Version"]"
+                    NoticeTitleTag="h3">
+            <GcdsText MarginTop="0" MarginBottom="0">@_workspaceVersionUIText</GcdsText>
+        </GcdsNotice>
+    </MudTooltip>
 </DatahubAuthView>
 
 @code {
@@ -33,13 +22,11 @@
 
     private string _workspaceVersion => WorkspaceVersion ?? "Unknown";
     private string _workspaceVersionUIText;
-    private string _versionIcon;
-    private Color _versionColor;
     private bool _isUpToDate;
 
-    protected override async Task OnInitializedAsync()
-    {                    
-        _workspaceVersionUIText = $"{(_workspaceVersion ?? "N/A")}";
+    protected override void OnInitialized()
+    {
+        _workspaceVersionUIText = _workspaceVersion;
 
         if (IsProtectedB)
         {
@@ -48,40 +35,9 @@
 
         // Check if versions match
         _isUpToDate = !string.IsNullOrEmpty(LatestVersion) && LatestVersion == WorkspaceVersion;
-        
-        // Set visual state based on version comparison
-        if (_isUpToDate)
-        {
-            // Green when up to date
-            _versionIcon = Icons.Material.Filled.CheckCircle;
-            _versionColor = Color.Success;
-        }
-        else if (!string.IsNullOrEmpty(LatestVersion) && LatestVersion != WorkspaceVersion)
-        {
-            // Orange when outdated
-            _versionIcon = Icons.Material.Filled.Schedule;
-            _versionColor = Color.Warning;
-        }
-        else
-        {
-            // Default state
-            _versionIcon = Icons.Material.Filled.Info;
-            _versionColor = Color.Default;
-        }
     }
 
-    private string GetVersionCardStyle()
-    {
-        var backgroundColor = _isUpToDate ? "#e8f5e8" : 
-                             (!string.IsNullOrEmpty(LatestVersion) && LatestVersion != WorkspaceVersion) ? "#fff3e0" : 
-                             "var(--mud-palette-surface)";
-        
-        var borderColor = _isUpToDate ? "#4caf50" :
-                         (!string.IsNullOrEmpty(LatestVersion) && LatestVersion != WorkspaceVersion) ? "#ff9800" :
-                         "#e0e0e0";
-        
-        return $"background-color: {backgroundColor}; border-left: 4px solid {borderColor}; max-width: 200px;";
-    }
+    private string GetNoticeRole() => _isUpToDate ? "success" : "warning";
 
     private string GetTooltipText()
     {
