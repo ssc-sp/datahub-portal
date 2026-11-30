@@ -3,13 +3,13 @@
 @using GcdsWrapper.Blazor
 
 <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.Authenticated" ProjectAcronym="@ProjectAcronym">
-    <MudTooltip Text="@GetTooltipText()">
-        <GcdsNotice NoticeRole="@GetNoticeRole()"
-                    NoticeTitle="@Localizer["Workspace Version"]"
-                    NoticeTitleTag="h3">
-            <GcdsText MarginTop="0" MarginBottom="0">@_workspaceVersionUIText</GcdsText>
-        </GcdsNotice>
-    </MudTooltip>
+    <GcdsNotice NoticeRole="@GetNoticeRole()"
+                NoticeTitle="@Localizer["Workspace Version"]"
+                NoticeTitleTag="h3">
+        <GcdsText MarginTop="0" MarginBottom="0">
+            <strong>@_workspaceVersionUIText</strong> — @GetVersionStatusText()
+        </GcdsText>
+    </GcdsNotice>
 </DatahubAuthView>
 
 @code {
@@ -39,7 +39,7 @@
 
     private string GetNoticeRole() => _isUpToDate ? "success" : "warning";
 
-    private string GetTooltipText()
+    private string GetVersionStatusText()
     {
         if (_isUpToDate)
         {
