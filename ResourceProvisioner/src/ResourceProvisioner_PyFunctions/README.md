@@ -101,6 +101,19 @@ func start --python
 
 This function is triggered by a message in the Storage Queue. The message contains the workspace definition file with the list of users and their roles. The function will synchronize the users and their roles with the workspace.
 
+## Databricks Workspace Group Mapping
+
+Each workspace user is put in the Databricks workspace group of their portal role (`get_definition_role_lookup` in [lib/databricks_utils.py](lib/databricks_utils.py)) and removed from the other role groups, so a role change also moves the user out of their old group. The groups and their permissions come from the `azure-databricks` Terraform module.
+
+| Portal role | Databricks workspace group |
+|---|---|
+| Workspace Lead (`Owner`) | `admins` |
+| Admin | `admins` |
+| Collaborator (`User`) | `project_users` |
+| Guest | `project_guest` |
+
+Workspace Leads used to be put in `project_lead`; the sync removes them from it. Other groups, such as the Unity Catalog account groups, aren't changed by this step.
+
 ## Unity Catalog Permission Mapping
 
 Unity Catalog role presets and permission constants are defined in [lib/unity_catalog_constants.py](lib/unity_catalog_constants.py).
@@ -138,24 +151,14 @@ flowchart
     
     Exists-->|user exists| SetGroup["`
     **set_user_group_in_workspace**
-    *Set the user's group in the workspace based on the role.*
+    *Add the user to the group of their role and remove them from the other role groups.*
     `"]
     Exists-->|user doesn't exist| Add["`
     **create_new_user_in_workspace**
     *Create a new user in the workspace with the correct group assignment.*
     `"]
 
-    SetGroup --> |user has no groups| AddGroup["`
-    **add_user_to_group_in_workspace**
-    *Add the user to the group in the workspace based on the role.*
-    `"]
-    SetGroup --> |user has groups| UpdateGroups["`
-    **update_user_group_in_workspace**
-    *Set the user's group in the workspace based on the role.*
-    `"]
-
-    AddGroup --> Empty["`*Synchronize the Databricks workspace for removed users.*`"]
-    UpdateGroups --> Empty
+    SetGroup --> Empty["`*Synchronize the Databricks workspace for removed users.*`"]
     Add --> Empty
 
     Empty --> |for each user in workspace| CheckDef["`
