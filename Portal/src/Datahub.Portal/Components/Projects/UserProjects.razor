@@ -4,6 +4,7 @@
 @using Datahub.Metadata.Model
 @using Datahub.Portal.Pages.Explore
 @using Datahub.Portal.Pages.Home
+@using GcdsWrapper.Blazor
 @using MudBlazor.Utilities
 @using System.Text
 @using Color = MudBlazor.Color
@@ -27,9 +28,7 @@
 else
 {
     <MudStack Row AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-        <MudText Typo="Typo.h2" Style=@SectionTitleStyle>
-            @Localizer["Workspaces"]
-        </MudText>
+        <GcdsHeading Tag="h2" MarginTop="300" >@Localizer["Workspaces"]</GcdsHeading>
         @if (HasWorkspaces)
         {
             <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.CbrOwner">
