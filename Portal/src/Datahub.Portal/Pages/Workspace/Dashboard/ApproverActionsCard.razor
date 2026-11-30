@@ -1,9 +1,11 @@
 ﻿@using Datahub.Portal.Pages.Workspace.Settings
+@using GcdsWrapper.Blazor
+
 <MudPaper Outlined Elevation="0" Class="pa-4" Style="margin-bottom: 25px">
     <MudStack>
         <MudStack Row AlignItems="AlignItems.Center">
             <DHIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Medium"/>
-            <MudText Typo="Typo.h3">@Localizer["Approver actions"]</MudText>
+            <GcdsHeading Tag="h3" MarginBottom="0" MarginTop="0">@Localizer["Approver actions"]</GcdsHeading>
             <MudSpacer/>
 
         </MudStack>
