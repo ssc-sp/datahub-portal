@@ -2,6 +2,7 @@
 @using Datahub.Core.Extensions
 @using Datahub.Core.Model.Achievements
 @using Datahub.Core.Model.Users;
+@using GcdsWrapper.Blazor
 @using Microsoft.Graph.Models
 @using Toolbelt.Blazor.Globalization
 
@@ -25,19 +26,23 @@
         <UserAvatar ViewedUser="@_viewedUser" Size="@Size"/>
     }
     <MudStack Spacing="0" AlignItems="AlignItems.Start">
-        <MudText Style="@Style" Typo="Typo" Class="px-4">@_viewedUser?.DisplayName</MudText>
+        <GcdsText Size="@_textSize" MarginTop="0" MarginBottom="0" Class="px-4">
+            <strong>@_viewedUser?.DisplayName</strong>
+        </GcdsText>
         @if (ShowEmail)
         {
-            <MudText Typo="Typo.body2" Class="px-4 mud-text-secondary">@_viewedUser?.Email</MudText>
+            <GcdsText TextRole="secondary" Size="small" MarginTop="0" MarginBottom="0" Class="px-4">
+                @_viewedUser?.Email
+            </GcdsText>
         }
         @if (ShowLoginTime)
         {
-            <MudText Typo="Typo.body2" Class="px-4 mud-text-secondary">
+            <GcdsText TextRole="secondary" Size="small" MarginTop="0" MarginBottom="0" Class="px-4">
                 @if (_lastLogin != null)
                 {
                     @Localizer["Last login: {0} {1}", $"{_lastLogin!.Value:yyyy-MM-dd HH:mm}", _timezone]
                 }
-            </MudText>
+            </GcdsText>
         }
     </MudStack>
     @if (RightAvatar)
@@ -67,14 +72,17 @@
 
   [Parameter] public bool RightAvatar { get; set; } = false;
 
-  [Parameter] public Typo Typo { get; set; } = Typo.h6;
-
-  [Parameter] public string Style { get; set; } = string.Empty;
-
   private PortalUser _viewedUser;
   private DateTime? _lastLogin;
   private IJSObjectReference _module;
   private string _timezone;
+  private string _textSize => Size switch
+  {
+    Size.Small => "small",
+    Size.Medium => "body",
+    Size.Large => "body",
+    _ => "body"
+  };
 
   protected override void OnParametersSet()
   {
