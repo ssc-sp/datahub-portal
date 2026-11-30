@@ -91,7 +91,7 @@ else if (_gccfEnabled)
         }
         @if (_externalProjectUsers.Any())
         {
-            <MudTable Items="@_externalProjectUsers" Striped Filter="@(new Func<ExternalWorkspaceUserRow, bool>(CombinedFilter))">
+            <MudTable Items="@_externalProjectUsers" Striped Filter="@(new Func<ExternalWorkspaceUserRow, bool>(CombinedFilter))" Elevation="0" Outlined>
                 <ToolBarContent>
                     <MudTextField @bind-Value="_filterString" Placeholder="@Localizer["Search"]" Immediate Adornment="Adornment.Start"
                                   AdornmentIcon="@Icons.Material.Filled.Search" Label="@Localizer["Search"]" IconSize="Size.Medium" />

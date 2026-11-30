@@ -57,8 +57,7 @@
              <GcdsText>
                 @Localizer["View the health of the infrastructure that supports the workspace."]
             </GcdsText>
-                <MudPaper Elevation="0" Outlined>
-            <MudTable Items="_statusList" Striped>
+            <MudTable Items="_statusList" Striped Elevation="0" Outlined>
                 <HeaderContent>
                     <MudTh>@Localizer["Resource"]</MudTh>
                     <MudTh>@Localizer["Status"]</MudTh>
@@ -95,7 +94,6 @@
                     </MudTd>
                 </RowTemplate>
             </MudTable>
-        </MudPaper>
 </MudStack>
 
 @code {
