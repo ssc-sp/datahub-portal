@@ -32,16 +32,16 @@ else
         @if (HasWorkspaces)
         {
             <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.CbrOwner">
-                <DHButton Variant="Variant.Outlined" Color="Color.Primary" Underline NoWrap
-                        Href="@Localizer[PageRoutes.CreateWorkspace]" EndIcon="@Icons.Material.Filled.Add">
+                <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+                            Href="@Localizer[PageRoutes.CreateWorkspace]">
                     @Localizer["Create new workspace"]
-                </DHButton>
+                </GcdsButton>
             </DatahubAuthView>
             <DatahubAuthView AllowedUsers="UserType.TrustedEntraOnly">
-                <DHButton Variant="Variant.Outlined" Color="Color.Primary" Underline NoWrap Href="@Localizer[PageRoutes.Explore]"
-                        EndIcon="@Icons.Material.Filled.KeyboardDoubleArrowRight">
+                <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+                            Href="@Localizer[PageRoutes.Explore]">
                     @Localizer["Explore other workspaces and users"]
-                </DHButton>
+                </GcdsButton>
             </DatahubAuthView>
         }
     </MudStack>
@@ -51,7 +51,7 @@ else
         <MudStack Row AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
             @if (HasVisibleFilters)
             {
-                <MudText>@Localizer["Filters"]</MudText>
+                <GcdsText MarginTop="0" MarginBottom="0">@Localizer["Filters"]</GcdsText>
             }
             <MudChipSet T="string" SelectionMode="SelectionMode.MultiSelection" Ripple="false" CheckMark>
                 @foreach (var group in RoleDisplayGroups.Where(group => group.Count > 0))
@@ -75,9 +75,9 @@ else
                 }
             </MudChipSet>
         </MudStack>
-        <MudText Style=@ItalicTextStyle>
+        <GcdsText MarginTop="100" MarginBottom="0" Style=@ItalicTextStyle>
             @FilterLabel()
-        </MudText>
+        </GcdsText>
         <ul style=@DisplayGroupStyle>
             @foreach (var workspace in _filteredWorkspaces)
             {
