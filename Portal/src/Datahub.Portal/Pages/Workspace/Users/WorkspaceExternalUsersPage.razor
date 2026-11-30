@@ -65,6 +65,10 @@ else if (_gccfEnabled)
                 <strong>@Localizer["Code Acceptance Page"]:</strong>
                 @Localizer["DataHub automatically emails this link to the external user. They use the page to enter the activation code and activate their account."]
             </GcdsText>
+            <GcdsText>
+                <strong>@Localizer["Activation deadline"]:</strong>
+                @Localizer["The external user has 24 hours to activate their account. After that, the invitation expires and they must be re-invited."]
+            </GcdsText>
         </GcdsDetails>
         @if (!string.IsNullOrWhiteSpace(_inviteStatusMessage))
         {
