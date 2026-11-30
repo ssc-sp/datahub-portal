@@ -56,6 +56,20 @@ else if (_gccfEnabled)
         <GcdsText>
             @Localizer["External users are users who are not part of the Government of Canada but have been granted access to this workspace. You can manage their access and invite new users here."]
         </GcdsText>
+        <GcdsDetails id="external-user-activation-help" DetailsTitle="@Localizer["How external users activate their accounts"]">
+            <GcdsText>
+                <strong>@Localizer["Activation Code"]:</strong>
+                @Localizer["The workspace lead must provide this code to the external user. The external user enters it to activate their account."]
+            </GcdsText>
+            <GcdsText>
+                <strong>@Localizer["Code Acceptance Page"]:</strong>
+                @Localizer["DataHub automatically emails this link to the external user. They use the page to enter the activation code and activate their account."]
+            </GcdsText>
+            <GcdsText>
+                <strong>@Localizer["Activation deadline"]:</strong>
+                @Localizer["The external user has 24 hours to activate their account. After that, the invitation expires and they must be re-invited."]
+            </GcdsText>
+        </GcdsDetails>
         @if (!string.IsNullOrWhiteSpace(_inviteStatusMessage))
         {
             <MudAlert Severity="Severity.Success" Class="mb-4" role="status">
