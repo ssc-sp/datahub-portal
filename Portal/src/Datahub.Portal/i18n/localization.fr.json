@@ -1,4 +1,9 @@
 {
+  "How external users activate their accounts": "Comment les utilisateurs externes activent leur compte",
+  "Activation Code": "Code d’activation",
+  "The workspace lead must provide this code to the external user. The external user enters it to activate their account.": "Le responsable de l’espace de travail doit fournir ce code à l’utilisateur externe. L’utilisateur externe le saisit pour activer son compte.",
+  "Code Acceptance Page": "Page d’acceptation du code",
+  "DataHub automatically emails this link to the external user. They use the page to enter the activation code and activate their account.": "DataHub envoie automatiquement ce lien par courriel à l’utilisateur externe. Cette personne utilise la page pour saisir le code d’activation et activer son compte.",
   "Add IP Address or Range": "Ajouter une adresse IP ou une plage d’adresses",
   "Edit IP Address or Range": "Modifier une adresse IP ou une plage d’adresses",
   "Select a firewall rule": "Sélectionner une règle de pare-feu",
