@@ -1,5 +1,6 @@
 using Bunit;
 using Datahub.Application.Configuration;
+using Datahub.Application.Services;
 using Datahub.Application.Services.Publishing;
 using Datahub.Application.Services.ReverseProxy;
 using Datahub.Application.Services.UserManagement;
@@ -10,6 +11,8 @@ using Datahub.Core.Model.Projects;
 using Datahub.Core.Model.Users;
 using Datahub.Portal.Components.Buttons;
 using Datahub.Portal.Components;
+using Datahub.Portal.Components.User;
+using Datahub.Portal.Layout;
 using Datahub.Portal.Pages;
 using Datahub.Portal.Pages.Workspace.Dashboard;
 using Datahub.SpecflowTests.Utils;
@@ -37,6 +40,7 @@ public sealed class WorkspaceDashboardCardsGcdsComponentsSteps : BunitTestSteps
     private IRenderedComponent<WorkspaceVersionCard>? _currentVersionCard;
     private IRenderedComponent<WorkspaceVersionCard>? _outdatedVersionCard;
     private IRenderedComponent<WorkspaceVersionCard>? _unknownVersionCard;
+    private IRenderedComponent<WorkspaceUserCardList>? _workspaceUserCardList;
     private IDialogService? _dialogService;
     private bool _publishingEnabled;
     private bool _publishingBlocked;
@@ -85,6 +89,26 @@ public sealed class WorkspaceDashboardCardsGcdsComponentsSteps : BunitTestSteps
         _currentVersionCard = RenderVersionCard("v2.0.0", "v2.0.0");
         _outdatedVersionCard = RenderVersionCard("v1.0.0", "v2.0.0");
         _unknownVersionCard = RenderVersionCard("v1.0.0", string.Empty);
+    }
+
+    [When("the workspace user list is rendered")]
+    public void WhenTheWorkspaceUserListIsRendered()
+    {
+        AddRequiredServices();
+
+        var members = new List<UserRoleLinks>
+        {
+            CreateMember(Project_Role.RoleNames.WorkspaceLead),
+            CreateMember(Project_Role.RoleNames.Admin),
+            CreateMember(Project_Role.RoleNames.Collaborator)
+        };
+        var projectUserManagementService = Substitute.For<IProjectUserManagementService>();
+        projectUserManagementService.GetProjectUsersAsync(WorkspaceAcronym).Returns(members);
+        Services.AddSingleton(projectUserManagementService);
+        ComponentFactories.AddStub<UserCard>();
+
+        _workspaceUserCardList = Render<WorkspaceUserCardList>(parameters => parameters
+            .Add(component => component.ProjectAcronym, WorkspaceAcronym));
     }
 
     [Then("each resource card uses GCDS headings and text")]
@@ -185,6 +209,29 @@ public sealed class WorkspaceDashboardCardsGcdsComponentsSteps : BunitTestSteps
         AssertVersionState(_unknownVersionCard!, "warning", "Version information");
     }
 
+    [Then("the user list uses the GCDS heading hierarchy and screen reader text")]
+    public void ThenTheUserListUsesTheGcdsHeadingHierarchyAndScreenReaderText()
+    {
+        var headings = _workspaceUserCardList!.FindComponents<GcdsHeading>();
+        headings.Should().HaveCount(4);
+        headings.Should().ContainSingle(heading => heading.Instance.Tag == "h3" && heading.Markup.Contains("Users"));
+        headings.Where(heading => heading.Instance.Tag == "h4").Should().HaveCount(3);
+        _workspaceUserCardList.FindComponent<GcdsSrOnly>().Markup.Should().Contain("List of workspace users");
+        _workspaceUserCardList.FindComponents<MudText>().Should().BeEmpty();
+    }
+
+    [Then("the user list uses a GCDS link for viewing all users")]
+    public void ThenTheUserListUsesAGcdsLinkForViewingAllUsers()
+    {
+        var renderedButton = _workspaceUserCardList!.FindComponent<GcdsButton>();
+        var button = renderedButton.Instance;
+        button.Type.Should().Be(GcdsButtonType.Link);
+        button.Role.Should().Be(GcdsButtonRole.Secondary);
+        button.Href.Should().Be($"{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Users}");
+        renderedButton.Markup.Should().Contain("View Users");
+        _workspaceUserCardList.FindComponents<DHButton>().Should().BeEmpty();
+    }
+
     private void AddRequiredServices()
     {
         Services.AddMudServices();
@@ -266,6 +313,12 @@ public sealed class WorkspaceDashboardCardsGcdsComponentsSteps : BunitTestSteps
         ResourceType = "test-resource",
         Status = status,
         JsonContent = "{\"workspace_url\":\"adb-1234.5.azuredatabricks.net\"}"
+    };
+
+    private static UserRoleLinks CreateMember(Project_Role.RoleNames role) => new()
+    {
+        RoleId = (int)role,
+        PortalUser = new PortalUser { Email = "member@example.com" }
     };
 
     private static void AssertGcdsContent(

@@ -22,3 +22,8 @@ Workspace dashboard cards use GC Design System components without changing their
         When current outdated and unknown workspace version cards are rendered
         Then each version card uses a GCDS notice with the version content
         And each version card notice role and content reflect its status
+
+    Scenario: Workspace user list uses GCDS text and actions
+        When the workspace user list is rendered
+        Then the user list uses the GCDS heading hierarchy and screen reader text
+        And the user list uses a GCDS link for viewing all users
