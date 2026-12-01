@@ -3,6 +3,7 @@
 @using Datahub.Core.Data
 @using Datahub.Core.Model.Projects
 @using Datahub.Shared
+@using GcdsWrapper.Blazor
 @using Microsoft.AspNetCore.Components.Authorization
 @inject DatahubPortalConfiguration _config
 @inject IOpenDataPublishingService _publishingService
@@ -14,38 +15,35 @@
         <MudStack>
             <MudStack Row AlignItems="AlignItems.Center">
                 <DHIcon Icon="fa-light fa-hard-drive" Size="Size.Medium" />
-                <MudText Typo="Typo.h3">@Localizer["Workspace Storage"]</MudText>
+                <GcdsHeading Tag="h3" MarginTop="0" MarginBottom="0">@Localizer["Workspace Storage"]</GcdsHeading>
             </MudStack>
 
-            <MudText>
+            <GcdsText MarginTop="0" MarginBottom="0">
                 @Localizer["Access the storage accounts for the workspace to upload, download and share datasets with all workspace members. Datasets in workspace storage may also be published on Open Data."]
-            </MudText>
-            <MudElement HtmlTag="div">
+            </GcdsText>
+            <div>
                 @if (ProjectResource.Status == TerraformStatus.Completed)
                 {
                     <MudStack Row>
-                        <DHButton Href="@GetStorageUrl()" Color="Color.Primary" Variant="@Variant.Text"
-                                  EndIcon="@Icons.Material.Outlined.KeyboardDoubleArrowRight" Underline>
+                        <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Href="@GetStorageUrl()">
                             @Localizer["View storage"]
-                        </DHButton>
+                        </GcdsButton>
 
                         @if (_config.CkanConfiguration.IsFeatureEnabled)
                         {
                             @if (_isPublishingBlockedForWorkspace)
                             {
-                                <DHButton OnClick="@ShowPublishingBlockedDialog" Color="Color.Primary" Variant="@Variant.Text"
-                                          EndIcon="@Icons.Material.Outlined.KeyboardDoubleArrowRight" Underline>
+                                <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary"
+                                            OnClick="@ShowPublishingBlockedDialog">
                                     @Localizer["Open Publishing Dashboard"]
-                                </DHButton>
+                                </GcdsButton>
                             }
                             else
                             {
-                                <DHButton
-                                    Href="@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Publishing}")"
-                                    Color="Color.Primary" Variant="@Variant.Text"
-                                    EndIcon="@Icons.Material.Outlined.KeyboardDoubleArrowRight" Underline>
+                                <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+                                            Href="@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Publishing}")">
                                     @Localizer["Open Publishing Dashboard"]
-                                </DHButton>
+                                </GcdsButton>
                             }
                         }
                     </MudStack>
@@ -54,7 +52,7 @@
                 {
                     <ToolBeingProvisionedButton />
                 }
-            </MudElement>
+            </div>
         </MudStack>
     </MudPaper>
 </DatahubAuthView>

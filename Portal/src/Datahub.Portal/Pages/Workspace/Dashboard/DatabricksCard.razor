@@ -1,5 +1,6 @@
 @using Datahub.Core.Model.Projects
 @using Datahub.Shared
+@using GcdsWrapper.Blazor
 @inject ICultureService CultureService
 
 <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceGuest" ProjectAcronym="@WorkspaceAcronym">
@@ -7,26 +8,26 @@
     <MudStack>
       <MudStack Row AlignItems="AlignItems.Center">
         <DHIcon Icon="@SvgIcons.Databricks" Size="Size.Medium" />
-        <MudText Typo="Typo.h3">@Localizer["Databricks Analytics"]</MudText>
+        <GcdsHeading Tag="h3" MarginTop="0" MarginBottom="0">@Localizer["Databricks Analytics"]</GcdsHeading>
         <MudSpacer />
 
       </MudStack>
-      <MudText>
+      <GcdsText MarginTop="0" MarginBottom="0">
         @Localizer["Access the Databricks notebooks for the workspace to write, execute and share analytics with all workspace members"]
-      </MudText>
-      <MudElement HtmlTag="div">
+      </GcdsText>
+      <div>
         @if (ProjectResource.Status == TerraformStatus.Completed)
         {
-          <DHButton Href="@ExtractDatabricksUrl()" Target="_blank" Color="Color.Primary" Variant="@Variant.Text"
-                    EndIcon="@SidebarIcons.External" Underline>
+          <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+                      Href="@ExtractDatabricksUrl()" Target="_blank">
             @Localizer["Open Databricks"]
-          </DHButton>
+          </GcdsButton>
         }
         else
         {
           <ToolBeingProvisionedButton />
         }
-      </MudElement>
+      </div>
     </MudStack>
   </MudPaper>
 </DatahubAuthView>

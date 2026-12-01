@@ -2,29 +2,32 @@
 @using Datahub.Portal.Components.User
 @using Datahub.Application.Services
 @using Datahub.Core.Model.Projects
+@using GcdsWrapper.Blazor
 
 @inject IProjectUserManagementService _projectUserManagementService
 
 @if (_loading)
 {
     <MudProgressCircular Indeterminate Color="Color.Primary" />
-    <MudText Typo="Typo.body2" Class="mt-2">@Localizer["Loading workspace members..."]</MudText>
+    <GcdsText Size="small" MarginTop="0" MarginBottom="0" Class="mt-2">
+        @Localizer["Loading workspace users..."]
+    </GcdsText>
 }
 else
 {
     <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.Authenticated" ProjectAcronym="@ProjectAcronym">
-        <MudText Class="sr-only" Typo="Typo.h2">
-            @Localizer["List of workspace members"]
-        </MudText>
+        <GcdsSrOnly>@Localizer["List of workspace users"]</GcdsSrOnly>
         <MudStack>
             <MudStack Row Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
-                <MudText Typo="Typo.h3">@_head</MudText>
+                <GcdsHeading Tag="h3" MarginTop="0" MarginBottom="0">@Localizer["Users"]</GcdsHeading>
                 <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceCollaborator" ProjectAcronym="@ProjectAcronym">
-                    <DHButton Variant="Variant.Text" Color="Color.Primary" Href="@_viewMembersHref" Underline>
-                        @Localizer["View Members"]
-                    </DHButton>
+                    <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Href="@_viewUsersHref">
+                        @Localizer["View Users"]
+                    </GcdsButton>
                 </DatahubAuthView>
             </MudStack>
+
+            <GcdsHeading Tag="h4" MarginTop="100" MarginBottom="0">@_head</GcdsHeading>
 
             @if (_projectLeads.Any())
             {
@@ -42,9 +45,10 @@ else
             {
                 @if (_headRole == Project_Role.RoleNames.WorkspaceLead)
                 {
-                    <MudDivider Class="my-4" />
                     <MudStack Class="mb-2">
-                        <MudText Typo="Typo.h3">@Localizer["Workspace admins"]</MudText>
+                        <GcdsHeading Tag="h4" MarginTop="200" MarginBottom="0">
+                            @Localizer["Workspace admins"]
+                        </GcdsHeading>
                     </MudStack>
                 }
 
@@ -62,9 +66,10 @@ else
             {
                 @if (_headRole != Project_Role.RoleNames.Collaborator)
                 {
-                    <MudDivider Class="my-4" />
                     <MudStack Class="mb-2">
-                        <MudText Typo="Typo.h3">@Localizer["Collaborators"]</MudText>
+                        <GcdsHeading Tag="h4" MarginTop="200" MarginBottom="0">
+                            @Localizer["Collaborators"]
+                        </GcdsHeading>
                     </MudStack>
                 }
 
@@ -92,7 +97,7 @@ else
     private string _head => _projectLeads.Any() ? @Localizer["Workspace lead"] : _projectAdmins.Any() ? Localizer["Admins"] : Localizer["Collaborators"];
     private Project_Role.RoleNames _headRole => _projectLeads.Any() ? Project_Role.RoleNames.WorkspaceLead : _projectAdmins.Any() ? Project_Role.RoleNames.Admin : Project_Role.RoleNames.Collaborator;
 
-    private string _viewMembersHref => $"{PageRoutes.WorkspacePrefix}/{ProjectAcronym}/{WorkspaceSidebar.SectionViews.Users}";
+    private string _viewUsersHref => $"{PageRoutes.WorkspacePrefix}/{ProjectAcronym}/{WorkspaceSidebar.SectionViews.Users}";
 
 
     protected override async Task OnParametersSetAsync()

@@ -25,6 +25,7 @@
 @using Datahub.Shared.Clients
 @using Datahub.Shared.Configuration;
 @using Datahub.Shared.Entities;
+@using GcdsWrapper.Blazor
 @using Microsoft.Graph;
 @using Microsoft.AspNetCore.Authentication;
 @using Microsoft.AspNetCore.Authorization;
@@ -53,11 +54,10 @@
 
 <MudStack>
     <DHMainContentTitle Title="@Localizer["Workspace Health Check"]"/>
-            <MudText Class="mb-4" Typo="Typo.body1">
+             <GcdsText>
                 @Localizer["View the health of the infrastructure that supports the workspace."]
-            </MudText>
-                <MudPaper Elevation="0" Outlined>
-            <MudTable Items="_statusList" Striped>
+            </GcdsText>
+            <MudTable Items="_statusList" Striped Elevation="0" Outlined>
                 <HeaderContent>
                     <MudTh>@Localizer["Resource"]</MudTh>
                     <MudTh>@Localizer["Status"]</MudTh>
@@ -65,7 +65,7 @@
                     <MudTh>@Localizer["Run Check"]</MudTh>
                 </HeaderContent>
                 <RowTemplate Context="context">
-                    <MudTd>@context.ResourceType</MudTd>
+                <MudTd><MudText>@context.ResourceType</MudText></MudTd>
                     <MudTd>
                         @if (_isLoadingDict[context.ResourceType])
                         {
@@ -74,24 +74,26 @@
                         else
                         {
                             <MudChip Class="dh_themed_chip" T="string" Color="@HealthCheckPageUtil.GetDisplayColor(context)" Size="Size.Small">
-                                @Localizer[HealthCheckPageUtil.GetDisplayStatusText(context)]
+                            <MudText>@Localizer[HealthCheckPageUtil.GetDisplayStatusText(context)]</MudText>
                             </MudChip>
                         }
                     </MudTd>
                     <MudTd>
-                        <LocalDateTime DateTime="context.HealthCheckTimeUtc" SourceTimeZone="UTC"/>
+                    <MudText><LocalDateTime DateTime="context.HealthCheckTimeUtc" SourceTimeZone="UTC" /></MudText>
                     </MudTd>
                     <MudTd>
-                            <DHButton Variant="Variant.Filled" Color="Color.Primary"
-                            OnClick="@(() => CallFunction(context.ResourceType, context.Name, context.Group))"
-                                  Size="Size.Small" Disabled="_isLoadingDict[context.ResourceType]">
-                                @Localizer["Run"]
-                                <span class="sr-only">@context.ResourceType</span>
-                            </DHButton>
+                        <GcdsButton Id="@RunHealthCheckButtonId"
+                                    Type="GcdsButtonType.Button"
+                                    Role="GcdsButtonRole.Primary"
+                                    OnClick="@(() => CallFunction(context.ResourceType, context.Name, context.Group))"
+                                    Disabled="_isLoadingDict[context.ResourceType]"
+                                    Size="GcdsButtonSize.Small">
+                            @Localizer["Run"]
+                            <span class="sr-only">@context.ResourceType</span>
+                        </GcdsButton>
                     </MudTd>
                 </RowTemplate>
             </MudTable>
-        </MudPaper>
 </MudStack>
 
 @code {
@@ -103,6 +105,7 @@
     private Dictionary<InfrastructureHealthResourceType, bool> _isLoadingDict = new Dictionary<InfrastructureHealthResourceType, bool>();
 
     private const string cacheKey = "InfrastructureHealthChecks";
+    private const string RunHealthCheckButtonId = "run-health-check";
     private Timer? _timer;
     private Timer? _reloadTimer;
     public string? _userToken;
