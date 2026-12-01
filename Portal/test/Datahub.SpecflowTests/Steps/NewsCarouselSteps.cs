@@ -90,13 +90,16 @@ public sealed class NewsCarouselSteps(ScenarioContext scenarioContext) : BunitTe
     [Then("the announcement heading is not displayed")]
     public void ThenTheAnnouncementHeadingIsNotDisplayed()
     {
-        GetCarousel().FindAll("h2").Should().BeEmpty();
+        GetCarousel().FindComponents<GcdsHeading>().Should().BeEmpty();
     }
 
     [Then("the announcement heading is displayed")]
     public void ThenTheAnnouncementHeadingIsDisplayed()
     {
-        GetCarousel().Find("h2").TextContent.Trim().Should().Be("Announcements");
+        var heading = GetCarousel().FindComponent<GcdsHeading>();
+
+        heading.Instance.Tag.Should().Be("h2");
+        heading.Markup.Should().Contain("Announcements");
     }
 
     [Then("no announcement notices are displayed")]
