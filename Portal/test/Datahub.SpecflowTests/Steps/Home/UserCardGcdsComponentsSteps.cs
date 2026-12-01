@@ -54,22 +54,30 @@ public sealed class UserCardGcdsComponentsSteps(ScenarioContext scenarioContext)
         GetComponent().FindComponents<MudBlazor.MudText>().Should().BeEmpty();
     }
 
-    [Then("all user card text has small size and zero margins")]
-    public void ThenAllUserCardTextHasSmallSizeAndZeroMargins()
+    [Then("the user card text uses the expected sizes and zero margins")]
+    public void ThenTheUserCardTextUsesTheExpectedSizesAndZeroMargins()
     {
-        GetComponent().WaitForAssertion(() => GetTextElements().Should().OnlyContain(element =>
-            element.GetAttribute("size") == "small" &&
-            element.GetAttribute("margin-top") == "0" &&
-            element.GetAttribute("margin-bottom") == "0"));
+        GetComponent().WaitForAssertion(() =>
+        {
+            var text = GetTextElements();
+            var displayName = text.Single(element => element.TextContent.Contains("Ada Lovelace"));
+            var secondaryText = text.Where(element => element.GetAttribute("text-role") == "secondary");
+
+            text.Should().OnlyContain(element =>
+                element.GetAttribute("margin-top") == "0" &&
+                element.GetAttribute("margin-bottom") == "0");
+            displayName.GetAttribute("size").Should().Be("body");
+            secondaryText.Should().OnlyContain(element => element.GetAttribute("size") == "small");
+        });
     }
 
-    [Then("the user display name is bold")]
-    public void ThenTheUserDisplayNameIsBold()
+    [Then("the user display name uses primary text")]
+    public void ThenTheUserDisplayNameUsesPrimaryText()
     {
         var displayName = GetTextElements().Single(element => element.TextContent.Contains("Ada Lovelace"));
 
-        displayName.QuerySelector("strong").Should().NotBeNull();
         displayName.GetAttribute("text-role").Should().BeNull();
+        displayName.QuerySelector("strong").Should().BeNull();
     }
 
     [Then("the user email and last login use secondary text")]
@@ -94,7 +102,8 @@ public sealed class UserCardGcdsComponentsSteps(ScenarioContext scenarioContext)
 
         text.Should().ContainSingle();
         text[0].TextContent.Should().Contain("Ada Lovelace");
-        text[0].QuerySelector("strong").Should().NotBeNull();
+        text[0].GetAttribute("size").Should().Be("body");
+        text[0].GetAttribute("text-role").Should().BeNull();
     }
 
     private void AddRequiredServices(bool showOptionalText)
