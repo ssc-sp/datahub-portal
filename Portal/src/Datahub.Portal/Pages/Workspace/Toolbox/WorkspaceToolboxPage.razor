@@ -31,10 +31,10 @@
     return;
 }
 
-<MudStack>
+<MudStack Class="mt-6 mb-4">
     <DHMainContentTitle Title="@Localizer["Toolbox"]"/>
     <WorkspaceAlerts WorkspaceAcronym="@WorkspaceAcronym" View="@WorkspaceSidebar.SectionViews.Toolbox"/>
-    <MudPaper Elevation="0" Outlined>
+    <MudPaper Class="py-4 px-6" Outlined>
         @if (_completed)
         {
             @* Completed request content *@

@@ -55,7 +55,8 @@
     }
 </DatahubAuthView>
 
-<MudStack>
+<MudStack Class="mt-6 mb-4">
+
     @if (_loading)
     {
         <MudProgressCircular Indeterminate Color="Color.Primary" />
@@ -63,21 +64,20 @@
     }
     else
     {
-        <MudStack Class="mt-6 mb-4">
-            <MudStack Row Class="mt-6 mb-4">
-                <DHMainContentTitle Title="@Localizer["Government of Canada Users"]" />
-                <MudSpacer />
-                <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceAdmin" ProjectAcronym="@WorkspaceAcronym" ElevatedWorkspaceAccessEnabled="@ElevatedWorkspaceAccessEnabled">
-                    <GcdsButton Id="@InviteUserButtonId" Type="GcdsButtonType.Button" Role="GcdsButtonRole.Primary"
-                                OnClick="ShowInviteForm" Disabled="@_usersToUpdate.Any()"
-                                aria-expanded="@(_showInviteForm ? "true" : "false")" aria-controls="entra-invite-form">
-                        @Localizer["Invite New User"]
-                    </GcdsButton>
-                </DatahubAuthView>
-            </MudStack>
+             <DHMainContentTitle Title="@Localizer["Government of Canada Users"]" />
+             <MudStack Row Class="mt-6 mb-4">
             <GcdsText>
                 @Localizer["Government of Canada users who have access to this workspace. Admins or leads can change their roles, manage data steward access, and invite new users."]
             </GcdsText>
+            <MudSpacer />
+            <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceAdmin" ProjectAcronym="@WorkspaceAcronym" ElevatedWorkspaceAccessEnabled="@ElevatedWorkspaceAccessEnabled">
+                <GcdsButton Id="@InviteUserButtonId" Type="GcdsButtonType.Button" Role="GcdsButtonRole.Primary"
+                            OnClick="ShowInviteForm" Disabled="@_usersToUpdate.Any()"
+                            aria-expanded="@(_showInviteForm ? "true" : "false")" aria-controls="entra-invite-form">
+                    @Localizer["Invite New User"]
+                </GcdsButton>
+            </DatahubAuthView>
+        </MudStack>
             @if (!string.IsNullOrWhiteSpace(_inviteStatusMessage))
             {
                 <div class="mb-4" role="status">
@@ -105,8 +105,7 @@
                     </GcdsText>
                 </DatahubAuthView>
             }
-        </MudStack>
-        <MudTable Items="@_projectUsers" Striped Filter="@(new Func<UserRoleLinks, bool>(CombinedFilter))">
+        <MudTable Items="@_projectUsers" Striped Filter="@(new Func<UserRoleLinks, bool>(CombinedFilter))" Elevation="0" Outlined>
             <ToolBarContent>
                 <MudStack Row AlignItems="AlignItems.Center">
                     <MudTabs Elevation="0" Rounded>

@@ -30,9 +30,13 @@
 }
 else if (_gccfEnabled)
 {
-    <MudStack>
-        <MudStack Row Class="mt-6 mb-4">
+    <MudStack Class="mt-6 mb-4">
+        
             <DHMainContentTitle Title="@Localizer["External Workspace Users"]" />
+        <MudStack Row>
+            <GcdsText>
+                @Localizer["External users are users who are not part of the Government of Canada but have been granted access to this workspace. You can manage their access and invite new users here."]
+            </GcdsText>
             <MudSpacer />
             <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceLead" ProjectAcronym="@WorkspaceAcronym"
                              ElevatedWorkspaceAccessEnabled="@ElevatedWorkspaceAccessEnabled">
@@ -53,9 +57,7 @@ else if (_gccfEnabled)
                 </NotAuthorized>
             </DatahubAuthView>
         </MudStack>
-        <GcdsText>
-            @Localizer["External users are users who are not part of the Government of Canada but have been granted access to this workspace. You can manage their access and invite new users here."]
-        </GcdsText>
+        
         <GcdsDetails id="external-user-activation-help" DetailsTitle="@Localizer["How external users activate their accounts"]">
             <GcdsText>
                 <strong>@Localizer["Activation Code"]:</strong>
@@ -89,7 +91,7 @@ else if (_gccfEnabled)
         }
         @if (_externalProjectUsers.Any())
         {
-            <MudTable Items="@_externalProjectUsers" Striped Filter="@(new Func<ExternalWorkspaceUserRow, bool>(CombinedFilter))">
+            <MudTable Items="@_externalProjectUsers" Striped Filter="@(new Func<ExternalWorkspaceUserRow, bool>(CombinedFilter))" Elevation="0" Outlined>
                 <ToolBarContent>
                     <MudTextField @bind-Value="_filterString" Placeholder="@Localizer["Search"]" Immediate Adornment="Adornment.Start"
                                   AdornmentIcon="@Icons.Material.Filled.Search" Label="@Localizer["Search"]" IconSize="Size.Medium" />
