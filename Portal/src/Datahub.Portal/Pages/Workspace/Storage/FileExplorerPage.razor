@@ -87,7 +87,7 @@
                             <StorageAccountRemovalForm AccountName="@_removalAccount.AccountName" OnConfirmed="ConfirmRemoveStorageAsync" OnCancelled="CloseStorageFormAsync" />
                         }
                     </DatahubAuthView>
-                    <MudPaper Elevation="0" Class="file-explorer-layout-wrapper py-4 px-6">
+                    <MudPaper Elevation="0" Outlined Class="file-explorer-layout-wrapper py-4 px-6">
                         <MudTabs Elevation="0" ActivePanelIndexChanged="OnActiveTabChanged">
                             <MudTabPanel Text="@(!MultiContainer ? SelectedContainer?.Name : Localizer["Workspace Files"])"
                                          ToolTip="@(!MultiContainer ? SelectedContainer?.Name : Localizer["Workspace files connected to the workspace tools and only accessible with departmental accounts"])"

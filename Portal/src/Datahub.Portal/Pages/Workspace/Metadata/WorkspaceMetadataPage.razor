@@ -1,10 +1,10 @@
 @using Datahub.Portal.Components.Projects
 @using GcdsWrapper.Blazor
 
-<MudPaper Class="py-4 px-6">
-    <MudStack>
+<MudStack Class="mt-6 mb-4">
         <DHMainContentTitle Title="@_title" />
-        
+
+        <MudPaper Class="py-4 px-6" Outlined>
         <GcdsHeading Tag="h2" MarginTop="100">@Localizer["Workspace Information"]</GcdsHeading>
         <GcdsText>
             @Localizer["This metadata is specific to this workspace. You can update the description."]
@@ -16,8 +16,8 @@
             @Localizer["This metadata is from the CBR for this workspace and cannot be changed. This metadata may apply to multiple workspaces with the same CBR."]
         </GcdsText>
         <WorkspaceObjectMetadata ProjectAcronym="@WorkspaceAcronym" />
-    </MudStack>
-</MudPaper>
+    </MudPaper>
+</MudStack>
 
 @code {
 
