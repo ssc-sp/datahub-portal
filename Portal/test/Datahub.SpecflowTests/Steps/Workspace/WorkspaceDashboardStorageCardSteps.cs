@@ -1,8 +1,10 @@
+using System.Reflection;
 using Bunit;
 using Datahub.Application.Configuration;
 using Datahub.Application.Services;
 using Datahub.Application.Services.Notebooks;
 using Datahub.Application.Services.Publishing;
+using Datahub.Application.Services.ReverseProxy;
 using Datahub.Application.Services.UserManagement;
 using Datahub.Core.Data;
 using Datahub.Core.Model.Context;
@@ -37,6 +39,17 @@ public sealed class WorkspaceDashboardStorageCardSteps : BunitTestSteps
     [Given("a workspace dashboard has the \"(.*)\" resource")]
     public async Task GivenAWorkspaceDashboardHasTheResource(string template)
     {
+        await AddWorkspace([template]);
+    }
+
+    [Given("a workspace dashboard has these resources:")]
+    public async Task GivenAWorkspaceDashboardHasTheseResources(Table table)
+    {
+        await AddWorkspace(table.Rows.Select(row => row["template"]));
+    }
+
+    private async Task AddWorkspace(IEnumerable<string> templates)
+    {
         await using var context = new DatahubProjectDBContext(_dbContextOptions);
         context.Projects.Add(new Datahub_Project
         {
@@ -44,13 +57,11 @@ public sealed class WorkspaceDashboardStorageCardSteps : BunitTestSteps
             Project_Name = "Test workspace",
             Project_Phase = TerraformStatus.Completed,
             Resources =
-            [
-                new Project_Resources2
+                templates.Select(template => new Project_Resources2
                 {
                     ResourceType = TerraformTemplate.GetTerraformServiceType(template),
                     Status = TerraformStatus.Completed
-                }
-            ]
+                }).ToList()
         });
         await context.SaveChangesAsync();
     }
@@ -63,6 +74,8 @@ public sealed class WorkspaceDashboardStorageCardSteps : BunitTestSteps
         Services.AddSingleton(new DatahubPortalConfiguration());
         Services.AddSingleton(Substitute.For<IStringLocalizer>());
         Services.AddSingleton(Substitute.For<IDialogService>());
+        Services.AddSingleton(Substitute.For<ICultureService>());
+        Services.AddSingleton(Substitute.For<IReverseProxyConfigService>());
 
         var databricksApiService = Substitute.For<IDatabricksApiService>();
         databricksApiService.ListDisplayedWorkspaceRepositoriesAsync(WorkspaceAcronym)
@@ -100,5 +113,17 @@ public sealed class WorkspaceDashboardStorageCardSteps : BunitTestSteps
     public void ThenTheWorkspaceStorageCardIsDisplayed()
     {
         _dashboard!.FindComponents<StorageCard>().Should().ContainSingle();
+    }
+
+    [Then("the workspace resources are ordered as:")]
+    public void ThenTheWorkspaceResourcesAreOrderedAs(Table table)
+    {
+        var resources = typeof(WorkspaceDashboard)
+            .GetField("_resources", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(_dashboard!.Instance)
+            .Should().BeAssignableTo<IEnumerable<Project_Resources2>>().Subject;
+
+        resources.Select(resource => TerraformTemplate.NormalizeTemplateName(resource.ResourceType))
+            .Should().Equal(table.Rows.Select(row => row["template"]));
     }
 }

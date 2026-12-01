@@ -12,3 +12,18 @@ Feature: Workspace dashboard storage card
       | template                      |
       | new-project-template          |
       | new-project-template-enhanced |
+
+  Scenario: Workspace cards use the intended display order
+    Given a workspace dashboard has these resources:
+      | template             |
+      | azure-app-service    |
+      | azure-postgres       |
+      | azure-databricks     |
+      | new-project-template |
+    When the workspace dashboard is rendered
+    Then the workspace resources are ordered as:
+      | template             |
+      | new-project-template |
+      | azure-databricks     |
+      | azure-postgres       |
+      | azure-app-service    |
