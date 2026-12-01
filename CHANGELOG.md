@@ -3,6 +3,21 @@
 <!-- markdownlint-disable MD024 -->
 # Changelog
 
+## [10.5.1](https://github.com/ssc-sp/datahub-portal/compare/v10.5.0...v10.5.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* Accessibility improvements to the Delete Workspace page ([#2223](https://github.com/ssc-sp/datahub-portal/issues/2223)) ([1e5f965](https://github.com/ssc-sp/datahub-portal/commit/1e5f965fa8a14f658de036af72a5df9cfd588081))
+* Adding small explanations about activation code, activation URL, and invitation expiry for workspace leads ([#2232](https://github.com/ssc-sp/datahub-portal/issues/2232)) ([89618f2](https://github.com/ssc-sp/datahub-portal/commit/89618f21ca52e4002ba03f1675dc53ef985c4bb3))
+* external user deactivation ([#2226](https://github.com/ssc-sp/datahub-portal/issues/2226)) ([8331b6f](https://github.com/ssc-sp/datahub-portal/commit/8331b6fb1c1dcd3d7f39af8c634b99ef189ced2e))
+* fixed databricks URLs for new unity paths ([#2227](https://github.com/ssc-sp/datahub-portal/issues/2227)) ([05aeec3](https://github.com/ssc-sp/datahub-portal/commit/05aeec3b9cc3a1deb4fe3586ef2777bda7046343))
+* improving visual consistency across workspace pages ([#2233](https://github.com/ssc-sp/datahub-portal/issues/2233)) ([ad51eda](https://github.com/ssc-sp/datahub-portal/commit/ad51eda83c5c13b10b48d3643fc375ad0205043b))
+* put Workspace Leads in Databricks admins and Guests in project_guest ([#2231](https://github.com/ssc-sp/datahub-portal/issues/2231)) ([c81819f](https://github.com/ssc-sp/datahub-portal/commit/c81819fde04bffbbfcdfb4dc8acdac035681f961))
+* Removing the View Workspace button from list of navigation actions if it's the only option ([#2224](https://github.com/ssc-sp/datahub-portal/issues/2224)) ([0dc10f2](https://github.com/ssc-sp/datahub-portal/commit/0dc10f27fac3d15d4296723b898b5c2b40cb7b70))
+* Resource Provisioner finds Postgres templates under their renamed folders ([#2225](https://github.com/ssc-sp/datahub-portal/issues/2225)) ([abd6da2](https://github.com/ssc-sp/datahub-portal/commit/abd6da24a1b480d19171cec83108d83699e8a129))
+* sync Unity Catalog lead/user/guest group membership in Python function ([#2220](https://github.com/ssc-sp/datahub-portal/issues/2220)) ([7e42f80](https://github.com/ssc-sp/datahub-portal/commit/7e42f80b8dd7bf2757d5c5609b4c3bd50ff25051))
+
 ## [10.5.0](https://github.com/ssc-sp/datahub-portal/compare/v10.4.0...v10.5.0) (2026-11-26)
 
 
