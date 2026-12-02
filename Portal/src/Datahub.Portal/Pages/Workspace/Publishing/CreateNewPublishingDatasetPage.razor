@@ -1,0 +1,86 @@
+@* @page "/w/{ProjectAcronym}/publishing/create" *@
+
+@using Datahub.Application.Services.Publishing;
+@inject ITbsOpenDataService _tbsService;
+@inject ISnackbar _snackbar;
+@inject ILogger<PublishingDashboard> _logger;
+
+<MudStack>
+    <MudText Typo=@Typo.h2>@Localizer["New Dataset"]</MudText>
+    <MudPaper Elevation="0" Outlined>
+        <MudStepper>
+            <MudStep Title="@Localizer["Dataset metadata"]">
+                    <MudText Typo=@Typo.h2>@Localizer["Dataset metadata"]</MudText>
+
+                    <MudTextField InputType=@_tbsOpenGovApiKeyFieldType
+                                  Label=@Localizer["OpenGov API Key"]
+                                  @bind-Value=@_tbsOpenGovApiKey
+                                  Adornment=@Adornment.End
+                                  AdornmentIcon=@_tbsOpenGovApiKeyFieldIcon
+                                  OnAdornmentClick=@(() => _showTbsOpenGovApiKey = !_showTbsOpenGovApiKey) />
+                    <MudSpacer/>
+                    <DHButton Color=@Color.Primary Variant=@Variant.Filled OnClick=@UpdateSettings>@Localizer["Save"]</DHButton>
+            </MudStep>
+
+            <MudStep Title="@Localizer["Add files"]">
+                 <MudText Typo=@Typo.h3>@Localizer["Submission Files"]</MudText>
+                 <DHButton Color=@Color.Primary
+                          Variant=@Variant.Filled>@Localizer["Add files"]</DHButton>
+            </MudStep>
+
+
+            <MudStep Title="@Localizer["Mandatory release criteria"]">
+                <MudText Typo=@Typo.h3>@Localizer["Mandatory release criteria"]</MudText>
+                <DHButton Color=@Color.Primary
+                          Variant=@Variant.Filled>@Localizer["Criteria"]</DHButton>
+            </MudStep>
+
+
+            <MudStep Title="@Localizer["IMSO approval"]">
+                <MudText Typo=@Typo.h3>@Localizer["IMSO approval"]</MudText>
+                <DHButton Color=@Color.Primary
+                          Variant=@Variant.Filled>@Localizer["Generate IMSO"]</DHButton>
+                <DHButton Color=@Color.Primary
+                          Variant=@Variant.Filled>@Localizer["Upload IMSO"]</DHButton>
+            </MudStep>
+
+            <MudStep Title="@Localizer["Submit"]">
+                <MudText Typo=@Typo.h3>@Localizer["Submit"]</MudText>
+                <DHButton Color=@Color.Primary
+                          Variant=@Variant.Filled>@Localizer["Submit"]</DHButton>
+            </MudStep>
+        </MudStepper>
+    </MudPaper>
+</MudStack>
+
+
+@code {
+    [Parameter]
+    public string WorkspaceAcronym { get; set; }
+
+    [Parameter]
+    public string ProjectAcronym { get; set; }
+
+    private ObjectMetadataEditor _tbsWorkspaceOrgEditor;
+    private string _tbsOpenGovApiKey;
+    private bool _showTbsOpenGovApiKey = false;
+    private InputType _tbsOpenGovApiKeyFieldType => _showTbsOpenGovApiKey ? InputType.Text : InputType.Password;
+    private string _tbsOpenGovApiKeyFieldIcon => _showTbsOpenGovApiKey ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff;
+
+    private async Task UpdateSettings()
+    {
+        // try
+        // {
+        //     await _tbsService.SetApiKeyForWorkspace(WorkspaceAcronym, _tbsOpenGovApiKey);
+        //     await _tbsWorkspaceOrgEditor.SaveChanges();
+        //     _snackbar.Add(Localizer["Successfully updated workspace publishing settings."], Severity.Success);
+        // }
+        // catch (Exception ex)
+        // {
+        //     _logger.LogError(ex, $"Failed to update workspace publishing settings: {WorkspaceAcronym}");
+        //     _snackbar.Add(Localizer["Failed to update workspace publishing settings."], Severity.Error);
+        // }
+    }
+
+
+}

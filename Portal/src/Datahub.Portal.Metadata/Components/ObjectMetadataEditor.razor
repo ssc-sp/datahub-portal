@@ -165,6 +165,12 @@
         _requiredFieldIds = _profile.GetRequiredFieldSet();
         _requiredFieldsAreValid = CheckRequiredFieldValues();
         await TriggerValuesChanged();
+        var profiles = await MetadataBrokerService.GetProfiles();
+        Console.WriteLine("pro");
+        foreach(var pro in profiles)
+        {
+            Console.WriteLine(pro);
+        }
     }
 
     protected override async Task OnParametersSetAsync()

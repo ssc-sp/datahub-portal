@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using MudBlazor.Forms;
 
 namespace Datahub.Portal.Data.Forms.ShareWorkflow;

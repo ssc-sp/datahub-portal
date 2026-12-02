@@ -196,7 +196,8 @@ public class TbsOpenDataService(IDbContextFactory<DatahubProjectDBContext> dbCon
         var isApiKeySetup = await IsApiKeyConfiguredForWorkspace(workspaceAcronym);
         var workspaceMetadata = await metadataBrokerService.GetObjectMetadataValues(workspaceAcronym);
         var isOrgSetup = !string.IsNullOrEmpty(workspaceMetadata?[FieldNames.opengov_owner_org]?.Value_TXT);
-        return await Task.FromResult(isApiKeySetup && isOrgSetup);
+        //Console.WriteLine("******************************* "+ isApiKeySetup + ", workspace metadata: " + workspaceMetadata + ", isOrgSetup: " + workspaceMetadata?[FieldNames.opengov_owner_org]?.Value_TXT);
+        return await Task.FromResult(isApiKeySetup);// && isOrgSetup);
     }
 
     private async Task<CKANApiResult> DoUpdatePackage(TbsOpenGovSubmission submission, Dictionary<string, string> updateAttributes)

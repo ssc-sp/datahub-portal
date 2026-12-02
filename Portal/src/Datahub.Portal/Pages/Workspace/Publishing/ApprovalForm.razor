@@ -1,12 +1,20 @@
-﻿@using System.Linq
+@using System.Linq
 @using Datahub.Application.Services.Metadata
 @using Datahub.Core.Model.Achievements;
+@using Datahub.Core.Model.Onboarding
 @using Datahub.Core.Model.Users
 @using Forms = MudBlazor.Forms
+@using GcdsWrapper.Blazor
 
+@inject ILogger<ApprovalForm> Logger
+@inject IDbContextFactory<DatahubProjectDBContext> ContextFactory
 
-<MudItem Class="ma-2">
-    <MudBlazor.Forms.MudModelForm Model="_approvalForm"
+@if (_loaded)
+{
+    <MudStack>
+        <GcdsHeading Tag="h3">@Localizer["Open Government Publishing Criteria"]</GcdsHeading>
+        @* <MudBlazor.Forms.MudModelForm
+                 Model="_approvalForm"
                  T="Data.Forms.ShareWorkflow.ApprovalForm"
                  OnValidSubmit="HandleValidSubmit"
                  OnCancel="HandleCancel"
@@ -17,15 +25,75 @@
                  LabelForPropertyFunc="@GetDataLabel"
                  ModelFormStyle=@Forms.ModelFormStyle.Compact
                  LocalizerFunction=@LocalizerFunction
-                 LabelsOnTop />
-    
-    @if (!_validMandatoryCheckboxes)
-    {
-        <MudAlert Severity="Severity.Warning">
-            @(new MarkupString(Localizer["You must acknowledge and check all <strong>Mandatory Release Criteria</strong> boxes before submitting."]))
-        </MudAlert>
-    }    
-</MudItem>
+                 LabelsOnTop /> *@
+        <MudForm Model="@_approvalForm">
+            @* <MudTextField @bind-Value="_approvalForm.Dataset_Title_TXT" />
+                <MudTextField @bind-Value="_approvalForm.Department_NAME"
+                          For="@(() => _approvalForm.Department_NAME)"
+                          Label="Department"
+                          Disabled/>
+            *@
+            <GcdsInput @bind-Value="_approvalForm.Dataset_Title_TXT"
+                       Id="open-gov-dataset-title"
+                       Name="open-gov-dataset-title"
+                       Label="@Localizer["Dataset title"]"
+                       Required />
+
+            <MudSelect @bind-Value="_approvalForm.Type_Of_Data_TXT">
+                <MudSelectItem Value="Data.Forms.ShareWorkflow.ApprovalForm.DATASET_DATA_TYPE_VALUE">@Localizer["Dataset"]</MudSelectItem>
+                <MudSelectItem Value="Data.Forms.ShareWorkflow.ApprovalForm.OPEN_INFORMATION_DATA_TYPE_VALUE">@Localizer["Open Information"]</MudSelectItem>
+            </MudSelect>
+
+            <GcdsInput @bind-Value="_approvalForm.Department_NAME"
+                       Id="open-gov-department-name"
+                       Name="open-gov-department-name"
+                       Label="@Localizer["Department"]"
+                       Disabled />
+            <GcdsInput @bind-Value="_approvalForm.Sector_NAME"
+                       Id="open-gov-sector-name"
+                       Name="open-gov-sector-name"
+                       Label="@Localizer["Sector"]" />
+            <GcdsInput @bind-Value="_approvalForm.Branch_NAME"
+                       Id="open-gov-branch-name"
+                       Name="open-gov-branch-name"
+                       Label="@Localizer["Branch"]" />
+            <GcdsInput @bind-Value="_approvalForm.Division_NAME"
+                       Id="open-gov-division-name"
+                       Name="open-gov-division-name"
+                       Label="@Localizer["Division"]" />
+            <GcdsInput @bind-Value="_approvalForm.Section_NAME"
+                       Id="open-gov-section-name"
+                       Name="open-gov-section-name"
+                       Label="@Localizer["Section"]" />
+            <GcdsInput @bind-Value="_approvalForm.Name_NAME"
+                       Id="open-gov-uploader-name"
+                       Name="open-gov-uploader-name"
+                       Label="@Localizer["Uploader name"]"
+                       Disabled />
+            <GcdsInput @bind-Value="_approvalForm.Email_EMAIL"
+                       Id="open-gov-uploader-email"
+                       Name="open-gov-uploader-email"
+                       Label="@Localizer["Uploader email"]"
+                       Disabled />
+            <GcdsInput @bind-Value="_approvalForm.Phone_TXT"
+                       Id="open-gov-uploader-phone"
+                       Name="open-gov-uploader-phone"
+                       Label="@Localizer["Uploader phone number"]" />
+
+            <GcdsButton Type="GcdsButtonType.Button"
+                        OnClick="HandleValidSubmit">
+                @Localizer["Save Changes"]
+            </GcdsButton>
+        </MudForm>
+
+        @if (!_validMandatoryCheckboxes)
+        {
+            <MudAlert Severity="Severity.Warning">
+                @(new MarkupString(Localizer["You must acknowledge and check all <strong>Mandatory Release Criteria</strong> boxes before submitting."]))
+            </MudAlert>
+        }
+        </MudStack>
+}
 
 @code {
     private const string ORGANIZATION_FIELD_NAME = "organization_name";
@@ -57,10 +125,16 @@
     [Parameter]
     public PortalUser PortalUser { get; set; }
 
-    private List<OrganizationLevel> _sectors = new(); 
-    private List<OrganizationLevel> _branches = new(); 
-    private List<OrganizationLevel> _divisions = new();
-    private List<OrganizationLevel> _sections = new();
+    [Parameter]
+    public string? ProjectAcronym { get; set; }
+
+    private bool _loaded = false;
+    private GCHostingWorkspaceDetails? _workspace;
+
+    // private List<OrganizationLevel> _sectors = new(); 
+    // private List<OrganizationLevel> _branches = new(); 
+    // private List<OrganizationLevel> _divisions = new();
+    // private List<OrganizationLevel> _sections = new();
 
     private int _sectorId = -1;
     private int _branchId = -1;
@@ -69,15 +143,15 @@
 
     private bool _isFrench;
 
-    private List<string> Sectors => LocalizeChoices(_sectors);
-    private List<string> Branches => LocalizeChoices(_branches.Where(b => b.ParentId == _sectorId));
-    private List<string> Divisions => LocalizeChoices(_divisions.Where(d => d.ParentId == _branchId));
-    private List<string> Sections => LocalizeChoices(_sections.Where(d => d.ParentId == _divisionId));
+    // private List<string> Sectors => LocalizeChoices(_sectors);
+    // private List<string> Branches => LocalizeChoices(_branches.Where(b => b.ParentId == _sectorId));
+    // private List<string> Divisions => LocalizeChoices(_divisions.Where(d => d.ParentId == _branchId));
+    // private List<string> Sections => LocalizeChoices(_sections.Where(d => d.ParentId == _divisionId));
 
     private List<string> LocalizeChoices(IEnumerable<OrganizationLevel> levels) 
         => levels.Select(s => !_isFrench ? s.EnglishLabel : s.FrenchLabel).OrderBy(s => s).ToList();
 
-    public string SubmitLabel => MakeLabelKey("Submit");
+    public string SubmitLabel => MakeLabelKey("Save");
 
     public string CancelLabel => MakeLabelKey(HasBeenSubmittedAlready ? "Cancel" : "Clear");
 
@@ -86,18 +160,45 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadOrCreateApprovalForm();
-
         _isFrench = CultureInfo.CurrentCulture.Name.StartsWith("fr", StringComparison.InvariantCulture);
 
-        _sectors = await OrganizationLevelsService.GetSectors();
-        _branches = await OrganizationLevelsService.GetBranches();
-        _divisions = await OrganizationLevelsService.GetDivisions();
-        _sections = await OrganizationLevelsService.GetSections();
+        // _sectors = await OrganizationLevelsService.GetSectors();
+        // _branches = await OrganizationLevelsService.GetBranches();
+        // _divisions = await OrganizationLevelsService.GetDivisions();
+        // _sections = await OrganizationLevelsService.GetSections();
 
-        _sectorId = GetChoiceId(_sectors, _approvalForm.Sector_NAME);
-        _branchId = GetChoiceId(_branches, _approvalForm.Branch_NAME, _sectorId);
-        _divisionId = GetChoiceId(_divisions, _approvalForm.Division_NAME, _branchId);
-        _sectionId = GetChoiceId(_sections, _approvalForm.Section_NAME, _sectionId);
+        // _sectorId = GetChoiceId(_sectors, _approvalForm.Sector_NAME);
+        // _branchId = GetChoiceId(_branches, _approvalForm.Branch_NAME, _sectorId);
+        // _divisionId = GetChoiceId(_divisions, _approvalForm.Division_NAME, _branchId);
+        // _sectionId = GetChoiceId(_sections, _approvalForm.Section_NAME, _sectionId);
+        try
+        {
+            await using var context = await ContextFactory.CreateDbContextAsync();
+            var project = await context.Projects
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Project_Acronym_CD == ProjectAcronym);
+                Console.WriteLine("hey " + ProjectAcronym);
+            Console.WriteLine("hey " + project?.ParentGCHostingBudgetId);
+            if (project?.ParentGCHostingBudgetId is int parentBudgetId)
+            {
+                _workspace = await context.GCHostingWorkspaceDetails
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(workspace => workspace.Id == parentBudgetId);
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Error loading workspace metadata.");
+            _workspace = null;
+        }
+        finally
+        {
+            _loaded = true;
+            if(_workspace != null)
+            {
+                _approvalForm.Department_NAME = _workspace.DepartmentName;
+            }
+        }
     }
 
     private async Task LoadOrCreateApprovalForm()
@@ -185,38 +286,38 @@
             p => p.Type_Of_Data_TXT, 
             s => Localizer[MakeLabelKey(s)], 
             () => new string[] { Data.Forms.ShareWorkflow.ApprovalForm.DATASET_DATA_TYPE_VALUE, Data.Forms.ShareWorkflow.ApprovalForm.OPEN_INFORMATION_DATA_TYPE_VALUE });
-        await SetupOrganizations(context);
+        // await SetupOrganizations(context);
     }
 
-    private async Task SetupOrganizations(Forms.IModelFormContext context)
-    {
-        var rawOrgs = await MetadataBrokerService.GetFieldChoices(ORGANIZATION_FIELD_NAME);
-        var orgNames = rawOrgs.Select(r => _isFrench ? r.Label_French_TXT : r.Label_English_TXT).Order();
-        context.RegisterOptionValueProperty<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Department_NAME, () => orgNames);
-    }
+    // private async Task SetupOrganizations(Forms.IModelFormContext context)
+    // {
+    //     var rawOrgs = await MetadataBrokerService.GetFieldChoices(ORGANIZATION_FIELD_NAME);
+    //     var orgNames = rawOrgs.Select(r => _isFrench ? r.Label_French_TXT : r.Label_English_TXT).Order();
+    //     context.RegisterOptionValueProperty<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Department_NAME, () => orgNames);
+    // }
 
-    private void RefreshBranches(Forms.IModelFormContext context)
-    {
-        _branchId = -1;
-        _approvalForm.Branch_NAME = string.Empty;
-        context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Branch_NAME);
-        RefreshDivisions(context);
-    }
+    // private void RefreshBranches(Forms.IModelFormContext context)
+    // {
+    //     _branchId = -1;
+    //     _approvalForm.Branch_NAME = string.Empty;
+    //     context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Branch_NAME);
+    //     RefreshDivisions(context);
+    // }
 
-    private void RefreshDivisions(Forms.IModelFormContext context)
-    {
-        _divisionId = -1;
-        _approvalForm.Division_NAME = string.Empty;
-        context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Division_NAME);
-        RefreshSections(context);
-    }
+    // private void RefreshDivisions(Forms.IModelFormContext context)
+    // {
+    //     _divisionId = -1;
+    //     _approvalForm.Division_NAME = string.Empty;
+    //     context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Division_NAME);
+    //     RefreshSections(context);
+    // }
 
-    private void RefreshSections(Forms.IModelFormContext context)
-    {
-        _sectionId = -1;
-        _approvalForm.Section_NAME = string.Empty;
-        context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Section_NAME);
-    }
+    // private void RefreshSections(Forms.IModelFormContext context)
+    // {
+    //     _sectionId = -1;
+    //     _approvalForm.Section_NAME = string.Empty;
+    //     context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Section_NAME);
+    // }
 
     private string GetDataLabel(string propName) => Localizer[MakeLabelKey(propName)];
 

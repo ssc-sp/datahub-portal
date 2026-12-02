@@ -1,4 +1,4 @@
-﻿using Datahub.Application.Services.Metadata;
+using Datahub.Application.Services.Metadata;
 using Datahub.Core.Model.Context;
 using Datahub.Core.Model.Datahub;
 using Datahub.Metadata.Model;
@@ -112,6 +112,7 @@ public class OpenDataApprovalController : Controller
 
     private async Task<Stream> GenerateImsoForm(TbsOpenGovSubmission submission)
     {
+        Console.WriteLine("am i getting here?");
         using var ctx = await _metadataContextFactory.CreateDbContextAsync();
 
         var form = await ctx.ApprovalForms
@@ -123,13 +124,14 @@ public class OpenDataApprovalController : Controller
             throw new FileNotFoundException();
         }
 
+        Console.WriteLine("strawberry");
         var formContent = GetDocumentContent(form);
 
         await AddSubmissionMetadataToFormContent(submission, formContent);
-
+        Console.WriteLine("monkey wrench");
         using var templateStream = GetDocumentTemplateStream();
         var outputStream = await CompleteDocument(templateStream, formContent, submission);
-
+        Console.WriteLine("pillowcase");
         if (outputStream.CanSeek && outputStream.Position > 0)
         {
             outputStream.Seek(0, SeekOrigin.Begin);
@@ -140,16 +142,18 @@ public class OpenDataApprovalController : Controller
 
     private async Task AddSubmissionMetadataToFormContent(TbsOpenGovSubmission submission, Dictionary<string, string> formContent)
     {
-        var fieldValues = await _metadataService.GetObjectMetadataValues(submission.UniqueId);
-
-        if (fieldValues.Count < 1)
-        {
-            throw new FileNotFoundException();
-        }
-
+        Console.WriteLine("lemon lime");
+        //var fieldValues = await _metadataService.GetObjectMetadataValues(submission.UniqueId);
+        ////issue above, with metadata
+        //if (fieldValues.Count < 1)
+        //{
+        //    Console.WriteLine("error!");
+        //    throw new FileNotFoundException();
+        //}
+        Console.WriteLine("jesus christ");
         formContent.Add(DATASET_ID_FIELD_NAME, submission.UniqueId);
-        formContent.Add(DATASET_NAME_EN_FIELD_NAME, fieldValues[FieldNames.title_translated_en].Value_TXT);
-        formContent.Add(DATASET_NAME_FR_FIELD_NAME, fieldValues[FieldNames.title_translated_fr].Value_TXT);
+        //formContent.Add(DATASET_NAME_EN_FIELD_NAME, fieldValues[FieldNames.title_translated_en].Value_TXT);
+        //formContent.Add(DATASET_NAME_FR_FIELD_NAME, fieldValues[FieldNames.title_translated_fr].Value_TXT);
     }
 
     static Dictionary<string, string> GetDocumentContent(ApprovalForm form)
@@ -200,7 +204,7 @@ public class OpenDataApprovalController : Controller
         return contentDict;
     }
 
-    static string GetCheckBox(bool value) => value ? $"☒" : $"☐";
+    static string GetCheckBox(bool value) => value ? $"X" : $"";
 
     private static void AddCheckboxSet(Dictionary<string, string> dict, string fieldName, bool value)
     {
@@ -261,6 +265,7 @@ public class OpenDataApprovalController : Controller
 
     private async Task<Stream> CompleteDocument(Stream inputDoc, Dictionary<string, string> content, TbsOpenGovSubmission submission)
     {
+        Console.WriteLine("when life gives you");
         MemoryStream mem = new();
 
         inputDoc.CopyTo(mem);

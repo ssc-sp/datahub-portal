@@ -170,13 +170,13 @@ public partial class StorageHeading
 
     private async Task HandlePublish()
     {
-        if (await IsActionDisabled(ButtonAction.Publish)) return;
+        //if (await IsActionDisabled(ButtonAction.Publish)) return;
 
-        if (_isPublishingBlockedForWorkspace)
-        {
-            await ShowPublishingBlockedDialog();
-            return;
-        }
+        //if (_isPublishingBlockedForWorkspace)
+        //{
+        //    await ShowPublishingBlockedDialog();
+        //    return;
+        //}
 
         var publishFiles = SelectedItems?
             .Select(sel => Files?.FirstOrDefault(f => f.name == sel))
@@ -435,7 +435,7 @@ public partial class StorageHeading
             ButtonAction.NewFolder => !canWriteStorage,
             ButtonAction.DeleteFolder => !CanDeleteCurrentFolder() || !canWriteStorage,
             ButtonAction.TierChange => _selectedFiles is null || !_selectedFiles.Any() || !canWriteStorage || IsStorageTierDisabled,
-            ButtonAction.Publish => !_config.CkanConfiguration.IsFeatureEnabled || _selectedFiles is null || !_selectedFiles.Any() || !canWriteStorage || await AnySelectedFileUnavailableAsync(),
+            ButtonAction.Publish => _selectedFiles is null || !_selectedFiles.Any() || !canWriteStorage || await AnySelectedFileUnavailableAsync(),
             _ => false
         };
     }

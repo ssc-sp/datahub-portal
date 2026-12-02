@@ -12,7 +12,7 @@
 
 @if (_initialized)
 {
-  <MudText Typo=@Typo.caption>@Localizer["Fields marked with * are required"]</MudText>
+  @* <MudText Typo=@Typo.caption>@Localizer["Fields marked with * are required"]</MudText> *@
   <ObjectMetadataEditor @ref=@_editor
                         @key=@ObjectId
                         ObjectId=@ObjectId
