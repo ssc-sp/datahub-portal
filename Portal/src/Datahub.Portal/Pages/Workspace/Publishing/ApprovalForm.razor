@@ -12,59 +12,28 @@
 @if (_loaded)
 {
     <MudStack>
-        <GcdsHeading Tag="h3">@Localizer["Open Government Publishing Criteria"]</GcdsHeading>
-        @* <MudBlazor.Forms.MudModelForm
-                 Model="_approvalForm"
-                 T="Data.Forms.ShareWorkflow.ApprovalForm"
-                 OnValidSubmit="HandleValidSubmit"
-                 OnCancel="HandleCancel"
-                 OnConfigure="OnConfigure"
-                 CancelLabel="@CancelLabel"
-                 SubmitLabel="@SubmitLabel"
-                 Variant=@Variant.Outlined
-                 LabelForPropertyFunc="@GetDataLabel"
-                 ModelFormStyle=@Forms.ModelFormStyle.Compact
-                 LocalizerFunction=@LocalizerFunction
-                 LabelsOnTop /> *@
-        <MudForm Model="@_approvalForm">
-            @* <MudTextField @bind-Value="_approvalForm.Dataset_Title_TXT" />
-                <MudTextField @bind-Value="_approvalForm.Department_NAME"
-                          For="@(() => _approvalForm.Department_NAME)"
-                          Label="Department"
-                          Disabled/>
-            *@
+        @* <GcdsHeading Tag="h3">@Localizer["Open Government Publishing Criteria"]</GcdsHeading> *@
+        <MudForm Model="@_approvalForm" @oninput="IsValidChanged">
             <GcdsInput @bind-Value="_approvalForm.Dataset_Title_TXT"
                        Id="open-gov-dataset-title"
                        Name="open-gov-dataset-title"
                        Label="@Localizer["Dataset title"]"
                        Required />
-
-            <MudSelect @bind-Value="_approvalForm.Type_Of_Data_TXT">
-                <MudSelectItem Value="Data.Forms.ShareWorkflow.ApprovalForm.DATASET_DATA_TYPE_VALUE">@Localizer["Dataset"]</MudSelectItem>
-                <MudSelectItem Value="Data.Forms.ShareWorkflow.ApprovalForm.OPEN_INFORMATION_DATA_TYPE_VALUE">@Localizer["Open Information"]</MudSelectItem>
-            </MudSelect>
-
+            <GcdsRadios Name="open-government-data-type"
+                        Legend="@Localizer["Data type"]"
+                        Options="@_dataTypeOptions"
+                        @bind-Value="_approvalForm.Type_Of_Data_TXT"
+                        Required/>
+            <GcdsRadios Name="open-government-server"
+                        Legend="@Localizer["Server"]"
+                        Options="@_openGovServers"
+                        @bind-Value="_approvalForm.Open_Gov_Server_TXT"
+                        Required/>
             <GcdsInput @bind-Value="_approvalForm.Department_NAME"
                        Id="open-gov-department-name"
                        Name="open-gov-department-name"
                        Label="@Localizer["Department"]"
-                       Disabled />
-            <GcdsInput @bind-Value="_approvalForm.Sector_NAME"
-                       Id="open-gov-sector-name"
-                       Name="open-gov-sector-name"
-                       Label="@Localizer["Sector"]" />
-            <GcdsInput @bind-Value="_approvalForm.Branch_NAME"
-                       Id="open-gov-branch-name"
-                       Name="open-gov-branch-name"
-                       Label="@Localizer["Branch"]" />
-            <GcdsInput @bind-Value="_approvalForm.Division_NAME"
-                       Id="open-gov-division-name"
-                       Name="open-gov-division-name"
-                       Label="@Localizer["Division"]" />
-            <GcdsInput @bind-Value="_approvalForm.Section_NAME"
-                       Id="open-gov-section-name"
-                       Name="open-gov-section-name"
-                       Label="@Localizer["Section"]" />
+                       Disabled/>
             <GcdsInput @bind-Value="_approvalForm.Name_NAME"
                        Id="open-gov-uploader-name"
                        Name="open-gov-uploader-name"
@@ -78,20 +47,43 @@
             <GcdsInput @bind-Value="_approvalForm.Phone_TXT"
                        Id="open-gov-uploader-phone"
                        Name="open-gov-uploader-phone"
-                       Label="@Localizer["Uploader phone number"]" />
+                       Label="@Localizer["Uploader phone number"]"
+                       Required />
+            <GcdsInput @bind-Value="_approvalForm.Sector_NAME"
+                       Id="open-gov-sector-name"
+                       Name="open-gov-sector-name"
+                       Label="@Localizer["Sector"]"
+                       Required />
+            <GcdsInput @bind-Value="_approvalForm.Branch_NAME"
+                       Id="open-gov-branch-name"
+                       Name="open-gov-branch-name"
+                       Label="@Localizer["Branch"]"
+                       Required />
+            <GcdsInput @bind-Value="_approvalForm.Division_NAME"
+                       Id="open-gov-division-name"
+                       Name="open-gov-division-name"
+                       Label="@Localizer["Division"]"
+                       Required />
+            <GcdsInput @bind-Value="_approvalForm.Section_NAME"
+                       Id="open-gov-section-name"
+                       Name="open-gov-section-name"
+                       Label="@Localizer["Section"]"
+                       Required />
+            
+            <GcdsCheckboxes Name="open-government-flags"
+                            Legend="@Localizer["Flags"]"
+                            Options="@OpenGovernmentFlagOptions"
+                            Value="@OpenGovermentFlags"
+                            ValueChanged="HandleFlagsChanged"
+                            ValueExpression="() => OpenGovermentFlags"
+                            Required />
 
             <GcdsButton Type="GcdsButtonType.Button"
+                        Role="GcdsButtonRole.Primary"
                         OnClick="HandleValidSubmit">
                 @Localizer["Save Changes"]
             </GcdsButton>
         </MudForm>
-
-        @if (!_validMandatoryCheckboxes)
-        {
-            <MudAlert Severity="Severity.Warning">
-                @(new MarkupString(Localizer["You must acknowledge and check all <strong>Mandatory Release Criteria</strong> boxes before submitting."]))
-            </MudAlert>
-        }
         </MudStack>
 }
 
@@ -128,6 +120,12 @@
     [Parameter]
     public string? ProjectAcronym { get; set; }
 
+    [Parameter]
+    public bool IsNextPageDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsNextPageDisabledChanged { get; set; }
+
     private bool _loaded = false;
     private GCHostingWorkspaceDetails? _workspace;
 
@@ -157,6 +155,33 @@
 
     public Data.Forms.ShareWorkflow.ApprovalForm _approvalForm { get; set; }
 
+    private readonly GcdsRadioOption[] _dataTypeOptions =
+    [
+        new("data-type-dataset", "Dataset", Data.Forms.ShareWorkflow.ApprovalForm.DATASET_DATA_TYPE_VALUE),
+        new("data-type-open-information", "Open Information", Data.Forms.ShareWorkflow.ApprovalForm.OPEN_INFORMATION_DATA_TYPE_VALUE)
+    ];
+    private readonly GcdsRadioOption[] _openGovServers =
+    [
+        new("staging", "Staging", "Staging"),
+        new("publishing", "Publishing", "Publishing")
+    ];
+
+    private string[] OpenGovermentFlags = [];
+    private IReadOnlyCollection<GcdsCheckboxOption> OpenGovernmentFlagOptions =>
+    [
+            new("flag-confidentiality", Localizer["APPROVAL-FORM.Confidentiality_FLAG"], "flag-confidentiality"),
+            new("flag-exemptions", Localizer["APPROVAL-FORM.Subject_To_Exceptions_Or_Exclusions_FLAG"], "flag-exemptions"),
+            new("APPROVAL-FORM.Authority_To_Release_FLAG", Localizer["APPROVAL-FORM.Authority_To_Release_FLAG"], "APPROVAL-FORM.Authority_To_Release_FLAG"),
+            new("APPROVAL-FORM.Privacy_Exemption_FLAG", Localizer["APPROVAL-FORM.Privacy_Exemption_FLAG"], "APPROVAL-FORM.Privacy_Exemption_FLAG"),
+            new("APPROVAL-FORM.Private_Personal_Information_FLAG", Localizer["APPROVAL-FORM.Private_Personal_Information_FLAG"], "APPROVAL-FORM.Private_Personal_Information_FLAG"),
+            new("APPROVAL-FORM.Accessible_Format_FLAG", Localizer["APPROVAL-FORM.Accessible_Format_FLAG"], "APPROVAL-FORM.Accessible_Format_FLAG"),
+            new("APPROVAL-FORM.Machine_Readable_FLAG", Localizer["APPROVAL-FORM.Machine_Readable_FLAG"], "APPROVAL-FORM.Machine_Readable_FLAG"),
+            new("APPROVAL-FORM.Non_Propietary_Format_FLAG", Localizer["APPROVAL-FORM.Non_Propietary_Format_FLAG"], "APPROVAL-FORM.Non_Propietary_Format_FLAG"),
+            new("APPROVAL-FORM.Localized_FLAG", Localizer["APPROVAL-FORM.Localized_FLAG"], "APPROVAL-FORM.Localized_FLAG"),
+            new("APPROVAL-FORM.Security_Compliant_FLAG", Localizer["APPROVAL-FORM.Security_Compliant_FLAG"], "APPROVAL-FORM.Security_Compliant_FLAG"),
+            new("APPROVAL-FORM.Misc_Compliant_FLAG", Localizer["APPROVAL-FORM.Misc_Compliant_FLAG"], "APPROVAL-FORM.Misc_Compliant_FLAG")
+    ];
+
     protected override async Task OnInitializedAsync()
     {
         await LoadOrCreateApprovalForm();
@@ -177,7 +202,7 @@
             var project = await context.Projects
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Project_Acronym_CD == ProjectAcronym);
-                Console.WriteLine("hey " + ProjectAcronym);
+            Console.WriteLine("hey " + ProjectAcronym);
             Console.WriteLine("hey " + project?.ParentGCHostingBudgetId);
             if (project?.ParentGCHostingBudgetId is int parentBudgetId)
             {
@@ -227,7 +252,7 @@
     private static IEnumerable<bool> MandatoryCriteria(Data.Forms.ShareWorkflow.ApprovalForm form)
     {
         yield return form.Confidentiality_FLAG;
-        yield return form.Subject_To_Exceptions_Or_Eclusions_FLAG;
+        yield return form.Subject_To_Exceptions_Or_Exclusions_FLAG;
         yield return form.Authority_To_Release_FLAG;
         yield return form.Privacy_Exemption_FLAG;
         yield return form.Private_Personal_Information_FLAG;
@@ -324,4 +349,24 @@
     private string LocalizerFunction(string s) => s is null ? s : Localizer[s];
 
     static string MakeLabelKey(string label) => $"APPROVAL-FORM.{label}";
+
+    private async Task HandleFlagsChanged(string[]? values)
+    {
+        if (values != null && OpenGovermentFlags != null)
+        {
+            Console.WriteLine("start: ");
+            foreach (var value in values)
+            {
+                Console.Write(value);
+
+            }
+            Console.WriteLine(values.Count());
+        }
+    }
+
+    private Task IsValidChanged()
+    {
+        IsNextPageDisabled = false;
+        return IsNextPageDisabledChanged.InvokeAsync(IsNextPageDisabled);
+    }
 }

@@ -18,12 +18,12 @@
 
 @implements IDisposable
 
-<DHMainContentTitle Title="@Localizer["Publishing Dashboard"]" />
+<DHMainContentTitle Title="@Localizer["Publishing New Dataset"]" />
 
 @if(SubmissionLoaded)
 {
     <MudPaper Class="py-4 px-6" Outlined>
-        <GcdsHeading Tag="h2" MarginTop="100">@Localizer["Dataset: "]@Submission.DatasetTitle</GcdsHeading>
+        @* <GcdsHeading Tag="h2" MarginTop="100">@Localizer["Dataset: "]@Submission.DatasetTitle</GcdsHeading> *@
     
         <MudStack Spacing="6" >
 
@@ -31,163 +31,184 @@
             {
                 <MudAlert Severity=@Severity.Warning>@Localizer["Publishing settings have not been properly set up for this workspace, so you will not be able to submit files to the Open Government Registry. Please contact your workspace lead."]</MudAlert>
             }
-            <MudStepper>
-                @* <MudStep Title="@Localizer["Dataset metadata"]">
-                    <MudText Typo=@Typo.h2>@Localizer["Dataset metadata"]</MudText>
-           
-                    <MudText Typo=@Typo.h3>@Localizer["Submission Metadata"]</MudText>
-                        <TbsOpenGovSubmissionMetadataEditor Submission=@Submission OnMetadataUpdated=@UpdateSubmission />
-                        <DHButton OnClick="@(() => MetadataPanelExpanded = true)">@Localizer["Revise"]</DHButton>
-                </MudStep> *@
-                <MudStep Title="@Localizer["Open Gov Publishing Criteria"]">
-                    @* <OpenGovernmentForm/> *@
-                        <ApprovalForm ApprovalFormId=@_approvalFormId
-                            OnSubmitForm=@UpdateApprovalFormId
-                            DatasetTitle=@Submission.DatasetTitle
-                            PortalUser=@_requestingUser 
-                            HasBeenSubmittedAlready=@(!OpenGovCriteriaStepActive)
-                            OnCancelForm=@HandleApprovalFormCancel
-                            ProjectAcronym="@WorkspaceAcronym"
-                            />
-                </MudStep>
+            <GcdsStepper CurrentStep="_currentPage" TotalSteps="TotalPages">
+                @Localizer[_currentPageHeader[_currentPage-1]]
+            </GcdsStepper>
+            @if (_currentPage == StartPage)
+            {
+                <ApprovalForm ApprovalFormId=@_approvalFormId
+                OnSubmitForm=@UpdateApprovalFormId
+                DatasetTitle=@Submission.DatasetTitle
+                PortalUser=@_requestingUser 
+                HasBeenSubmittedAlready=@(!OpenGovCriteriaStepActive)
+                OnCancelForm=@HandleApprovalFormCancel
+                ProjectAcronym="@WorkspaceAcronym"
 
-            <MudStep Title="@Localizer["Submission Files"]">
-                <MudText Typo=@Typo.h3>@Localizer["Submission Files"]</MudText>
-                    <MudTable T=@OpenDataPublishFile Items=@Submission.Files ContainerClass="mb-4">
-                            <RowTemplate>
-                                <MudTd><MudText>@context.FileName</MudText></MudTd>
-                                <MudTd>
-                                    <MudSelect 
-                                        T=@string
-                                        Label=@Localizer["File Purpose"]
-                                        @bind-Value=@context.FilePurpose
-                                        ReadOnly=@(!IsFilePurposeChangeable(context))
-                                        ToStringFunc=@GetFilePurposeLabel>
-                                    
-                                        <MudSelectItem Value=default(string) />
+                @bind-IsNextPageDisabled="_isNextPageDisabled"
+                />
+            }
 
-                                        @foreach (var purpose in AVAILABLE_FILE_PURPOSES)
-                                        {
-                                        <MudSelectItem Value=@purpose Disabled=@(!IsPurposeSubmittable(purpose)) />
-                                        }
+            else if (_currentPage == FileSubmissionPage)
+            {
+                @* <MudText Typo=@Typo.h3>@Localizer["Submission Files"]</MudText> *@
+                <MudTable T=@OpenDataPublishFile Items=@Submission.Files ContainerClass="mb-4">
+                    <RowTemplate>
+                        <MudTd><MudText>@context.FileName</MudText></MudTd>
+                        <MudTd>
+                            <MudSelect 
+                            T=@string
+                            Label=@Localizer["File Purpose"]
+                            @bind-Value=@context.FilePurpose
+                            ReadOnly=@(!IsFilePurposeChangeable(context))
+                            ToStringFunc=@GetFilePurposeLabel>
 
-                                    </MudSelect>
-                                </MudTd>
-                                <MudTd>
-                                    <PublishingFileControl 
-                                        File=@context 
-                                        OnUploadHandler=@UploadFileHandler 
-                                        CanPublish=@CanFileBePublished(context) />
-                                </MudTd>
-                                <MudTd>
-                                    <MudTooltip Text=@Localizer["Edit File Info"]>
-                                        <div class="sr-only">@Localizer["Edit File Info"]</div>
-                                        <MudIconButton 
-                                            Icon=@Icons.Material.Filled.Edit
-                                            Disabled=@(false)
-                                            OnClick=@(async () => await ShowFileInfoDialog(context)) />
-                                    </MudTooltip>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                                <MudSelectItem Value=default(string) />
 
-                        <DHButton 
-                            Color=@Color.Primary 
-                            Variant=@Variant.Filled 
-                            OnClick=@UpdateSubmission 
-                            Disabled=@(!FilePurposesHaveChanged())>@Localizer["Update"]</DHButton>
-
-                        <DHButton
-                            Href=@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Storage}")
-                            Color=@Color.Primary
-                            Variant=@Variant.Text
-                            EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
-                            @Localizer["Add Files"]
-                       </DHButton>
-                       
-            </MudStep>
-            <MudStep Title="@Localizer["IMSO Approval"]">
-                <MudText Typo=@Typo.h3>@Localizer["IMSO Approval"]</MudText>
-                        <MudText>@Localizer["Please press the button below to generate the IMSO approval form."]</MudText>
-                                <DHButton 
-                                    Href=@($"{_navManager.BaseUri}api/OpenDataApproval?id={Submission.OpenGovCriteriaFormId}") 
-                                    Target="_blank" 
-                                    Variant=@Variant.Outlined 
-                                    Color=@Color.Primary
-                                    OnClick=@SendImsoApprovalRequest
-                                    Disabled=@(!CanGenerateImsoForm)
-                                >@Localizer["Generate IMSO Approval Form"]</DHButton>
-                                @if (!IsMetadataComplete)
+                                @foreach (var purpose in AVAILABLE_FILE_PURPOSES)
                                 {
-                                    <MudText>@Localizer["Please complete metadata"]</MudText>
-                                }
-                                @if (!HasApprovalForm)
-                                {
-                                    <MudText>@Localizer["Please fill out publication criteria"]</MudText>
+                                    <MudSelectItem Value=@purpose Disabled=@(!IsPurposeSubmittable(purpose)) />
                                 }
 
-                        <MudText>@Localizer["After it is approved, upload the signed form here."]</MudText>
+                            </MudSelect>
+                        </MudTd>
+                        <MudTd>
+                            <PublishingFileControl 
+                            File=@context 
+                            OnUploadHandler=@UploadFileHandler 
+                            CanPublish=@CanFileBePublished(context) />
+                        </MudTd>
+                        <MudTd>
+                            <MudTooltip Text=@Localizer["Edit File Info"]>
+                                <div class="sr-only">@Localizer["Edit File Info"]</div>
+                                <MudIconButton 
+                                Icon=@Icons.Material.Filled.Edit
+                                Disabled=@(false)
+                                OnClick=@(async () => await ShowFileInfoDialog(context)) />
+                            </MudTooltip>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+
+                <DHButton 
+                Color=@Color.Primary 
+                Variant=@Variant.Filled 
+                OnClick=@UpdateSubmission 
+                Disabled=@(!FilePurposesHaveChanged())>@Localizer["Update"]</DHButton>
+
+                <DHButton
+                Href=@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Storage}")
+                Color=@Color.Primary
+                Variant=@Variant.Text
+                EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
+                    @Localizer["Add Files"]
+                </DHButton>
+
+            }
+            else if (_currentPage == ImsoPage)
+            {
+                @* <MudText Typo=@Typo.h3>@Localizer["IMSO Approval"]</MudText> *@
+                <MudText>@Localizer["Please press the button below to generate the IMSO approval form."]</MudText>
+                <DHButton 
+                Href=@($"{_navManager.BaseUri}api/OpenDataApproval?id={Submission.OpenGovCriteriaFormId}") 
+                Target="_blank" 
+                Variant=@Variant.Outlined 
+                Color=@Color.Primary
+                OnClick=@SendImsoApprovalRequest
+                Disabled=@(!CanGenerateImsoForm)
+                >@Localizer["Generate IMSO Approval Form"]</DHButton>
+                @if (!IsMetadataComplete)
+                {
+                    <MudText>@Localizer["Please complete metadata"]</MudText>
+                }
+                @if (!HasApprovalForm)
+                {
+                    <MudText>@Localizer["Please fill out publication criteria"]</MudText>
+                }
+
+                <MudText>@Localizer["After it is approved, upload the signed form here."]</MudText>
 
 
-                    <DHButton onclick="HandleUpload"
-                              Color=@Color.Primary
-                              Variant=@Variant.Text
-                              EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
-                            @Localizer["Upload IMSO file"]
-                        </DHButton>
-                       @* TODO add file upload here *@
+                <DHButton onclick="HandleUpload"
+                Color=@Color.Primary
+                Variant=@Variant.Text
+                EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
+                    @Localizer["Upload IMSO file"]
+                </DHButton>
+                @* TODO add file upload here *@
 
-                        <Datahub.Core.Components.OpenDataSharing.FilePurposeSelector 
-                            FilePurpose=@TbsOpenGovSubmission.IMSO_APPROVAL_FILE_TYPE
-                            Submission=@Submission
-                            Syncer=@Syncer
-                        />
+                <Datahub.Core.Components.OpenDataSharing.FilePurposeSelector 
+                FilePurpose=@TbsOpenGovSubmission.IMSO_APPROVAL_FILE_TYPE
+                Submission=@Submission
+                Syncer=@Syncer
+                />
 
-                        <DHButton Variant=@Variant.Filled 
-                            Class="mt-4"
-                            Color=@Color.Primary
-                            Disabled=@SubmitImsoButtonDisabled
-                            OnClick=@SubmitImsoApprovalDocument>
-                            <MudStack Row>
-                                <MudText>
-                                    @Localizer["Save"]
-                                </MudText>
-                                @if (_submittingImsoApproval)
-                                {
-                                    <MudProgressCircular Indeterminate Size=@Size.Small/>
-                                }
-                            </MudStack>
-                        
-                        </DHButton>
-            </MudStep>
-                    <MudStep Title="@Localizer["Ready to Publish"]">
-                        <MudText Typo=@Typo.h3>@Localizer["Ready to Publish"]</MudText>
-                        @if (PublishingEnabled)
+                <DHButton Variant=@Variant.Filled 
+                Class="mt-4"
+                Color=@Color.Primary
+                Disabled=@SubmitImsoButtonDisabled
+                OnClick=@SubmitImsoApprovalDocument>
+                    <MudStack Row>
+                        <MudText>
+                            @Localizer["Save"]
+                        </MudText>
+                        @if (_submittingImsoApproval)
                         {
-                            <MudText>@Localizer["Please press the button below to publish your submission on the Open Data Registry."]</MudText>
+                            <MudProgressCircular Indeterminate Size=@Size.Small/>
                         }
-                        else
+                    </MudStack>
+
+                </DHButton>
+            }
+            else if (_currentPage == ReviewPage)
+            {
+                <MudText Typo=@Typo.h3>@Localizer["Ready to Publish"]</MudText>
+                @if (PublishingEnabled)
+                {
+                    <MudText>@Localizer["Please press the button below to publish your submission on the Open Data Registry."]</MudText>
+                }
+                else
+                {
+                    <MudAlert Severity=@Severity.Warning>@Localizer["The final publishing step is currently disabled in this environment. In production, you will be able to press the button below and make your publication available on the Open Data registry."]</MudAlert>
+                }
+                <DHButton
+                Class="mt-4"
+                Variant=@Variant.Filled
+                Color=@Color.Primary
+                OnClick=@PublishSubmission
+                Disabled=@PublishButtonDisabled>
+                    <MudStack Row>
+                        <MudText>@Localizer["Publish"]</MudText>
+
+                        @if (_processingPublishingRequest)
                         {
-                            <MudAlert Severity=@Severity.Warning>@Localizer["The final publishing step is currently disabled in this environment. In production, you will be able to press the button below and make your publication available on the Open Data registry."]</MudAlert>
+                            <MudProgressCircular Indeterminate Size=@Size.Small />
                         }
-                        <DHButton
-                            Class="mt-4"
-                            Variant=@Variant.Filled
-                            Color=@Color.Primary
-                            OnClick=@PublishSubmission
-                            Disabled=@PublishButtonDisabled>
-                            <MudStack Row>
-                                <MudText>@Localizer["Publish"]</MudText>
-
-                                @if(_processingPublishingRequest)
-                                {
-                                    <MudProgressCircular Indeterminate Size=@Size.Small />
-                                }
-                            </MudStack>
-                        </DHButton>
-
-                </MudStep>
-
+                    </MudStack>
+                </DHButton>
+            }
+            @* Page management *@
+            <MudGrid Class="mt-auto pt-4 pb-3">
+                <MudItem xs="6" Class="d-flex justify-start">
+                    @if (_currentPage > StartPage)
+                    {
+                        <GcdsButton Type="GcdsButtonType.Button"
+                                    Role="GcdsButtonRole.Secondary"
+                                    OnClick="BackAsync">
+                            @Localizer["Back"]
+                        </GcdsButton>
+                    }
+                </MudItem>
+                <MudItem xs="6" Class="d-flex justify-end">
+                    @if (_currentPage < ReviewPage)
+                    {
+                        <GcdsButton Type="GcdsButtonType.Button"
+                                    OnClick="NextAsync"
+                                    Disabled="@_isNextPageDisabled">
+                            @Localizer["Next"]
+                        </GcdsButton>
+                    }
+                </MudItem>
+            </MudGrid>
             @if (false)
             {
                 <MudCard>
@@ -204,7 +225,6 @@
                     </MudCardActions>
                 </MudCard>
             }
-            </MudStepper>
         </MudStack>
     </MudPaper>
 }
@@ -286,6 +306,16 @@
     private (string, string)? GetStepInfo(StatusEnum s) => _stepStates[s] == DHSteps<StatusEnum>.StepState.Running || !_timelineCollapsed ? _stepInfo[s] : new(string.Empty, string.Empty);
     private string GetStepTitle(StatusEnum s) => GetStepInfo(s)?.Item1;
     private string GetStepDescription(StatusEnum s) => GetStepInfo(s)?.Item2;
+
+    private const int StartPage = 1;
+    private const int FileSubmissionPage = 2;
+    private const int ImsoPage = 3;
+    private const int ReviewPage = 4;
+    private const int TotalPages = 4;
+    private int _currentPage = StartPage;
+    private string[] _currentPageHeader = { "Open Government Publishing Criteria", "File Uploader", "IMSO Approval", "Verify Details" };
+
+    private bool _isNextPageDisabled = true;
 
     private int _approvalFormId
     {
@@ -412,7 +442,7 @@
         // {
         //     Submission.OpenGovCriteriaMetDate = DateTime.Today;
 
-            await UpdateSubmission();
+        await UpdateSubmission();
         // }
     }
 
@@ -577,5 +607,25 @@
                 "./Pages/Workspace/Storage/StorageHeading.razor.js");
             //_dotNetHelper = DotNetObjectReference.Create(this);
         }
+    }
+
+    private Task NextAsync()
+    {
+        if (_currentPage < ReviewPage)
+        {
+            _currentPage++;
+        }
+
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private Task BackAsync()
+    {
+        if (_currentPage > StartPage)
+        {
+            _currentPage--;
+        }
+
+        return InvokeAsync(StateHasChanged);
     }
 }

@@ -73,6 +73,12 @@ public class ApprovalForm
     [AeFormCategory("Source Information")]
     public string Type_Of_Data_TXT { get; set; }
 
+    /** Section: Source Information **/
+    [Required]
+    [StringLength(16)]
+    [AeFormCategory("Source Information")]
+    public string Open_Gov_Server_TXT { get; set; }
+
     // 1
     /** Section: Confidentiality **/
     [AeFormCategory("Mandatory Release Criteria")]
@@ -81,7 +87,7 @@ public class ApprovalForm
     // 2
     /** Section: Access to Information **/
     [AeFormCategory("Mandatory Release Criteria")]
-    public bool Subject_To_Exceptions_Or_Eclusions_FLAG { get; set; }
+    public bool Subject_To_Exceptions_Or_Exclusions_FLAG { get; set; }
 
     // 3
     /** Section: Authority to Release **/
@@ -133,7 +139,6 @@ public class ApprovalForm
     [AeFormCategory("Mandatory Release Criteria")]
     [AeFormIgnore]
     public bool Can_Be_Released_For_Free_FLAG { get; set; }
-
 
 
     /** Section: Format **/

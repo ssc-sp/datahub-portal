@@ -352,7 +352,7 @@
   "APPROVAL-FORM.Section_NAME": "Section",
   "APPROVAL-FORM.Sector_NAME": "Sector",
   "APPROVAL-FORM.Security_Compliant_FLAG": "The data or information resource does not increase security risks to the institution, to other institutions, or to the government as a whole and conforms to the requirements of the Policy on Government Security and its related instruments.",
-  "APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG": "The data or information resource is not subject to any exemptions or exclusions under the Access to Information Act, or redactions under appropriate sections of the Act have been applied in consultation with the Access to Information and Privacy (ATIP) Directorate.",
+  "APPROVAL-FORM.Subject_To_Exceptions_Or_Exclusions_FLAG": "The data or information resource is not subject to any exemptions or exclusions under the Access to Information Act, or redactions under appropriate sections of the Act have been applied in consultation with the Access to Information and Privacy (ATIP) Directorate.",
   "APPROVAL-FORM.Submit": "Submit",
   "APPROVAL-FORM.Type_Of_Data_TXT": "Type of data",
   "APPROVAL-FORM.Updated_On_Going_Basis_FLAG": "Existing dataset will be updated on an on-going basis.",
