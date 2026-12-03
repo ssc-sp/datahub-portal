@@ -18,14 +18,14 @@
                 <GcdsHeading Tag="h3" MarginTop="0" MarginBottom="0">@Localizer["Workspace Storage"]</GcdsHeading>
             </MudStack>
 
-            <GcdsText MarginTop="0" MarginBottom="0">
+            <GcdsText Size="small" MarginTop="0" MarginBottom="0">
                 @Localizer["Access the storage accounts for the workspace to upload, download and share datasets with all workspace members. Datasets in workspace storage may also be published on Open Data."]
             </GcdsText>
             <div>
                 @if (ProjectResource.Status == TerraformStatus.Completed)
                 {
                     <MudStack Row>
-                        <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Href="@GetStorageUrl()">
+                        <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Size="GcdsButtonSize.Small" Href="@GetStorageUrl()">
                             @Localizer["View storage"]
                         </GcdsButton>
 
@@ -33,14 +33,14 @@
                         {
                             @if (_isPublishingBlockedForWorkspace)
                             {
-                                <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary"
+                                <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary" Size="GcdsButtonSize.Small"
                                             OnClick="@ShowPublishingBlockedDialog">
                                     @Localizer["Open Publishing Dashboard"]
                                 </GcdsButton>
                             }
                             else
                             {
-                                <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+                                <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Size="GcdsButtonSize.Small"
                                             Href="@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Publishing}")">
                                     @Localizer["Open Publishing Dashboard"]
                                 </GcdsButton>

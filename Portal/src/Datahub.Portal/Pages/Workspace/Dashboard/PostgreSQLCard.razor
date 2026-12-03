@@ -10,14 +10,14 @@
         <GcdsHeading Tag="h3" MarginTop="0" MarginBottom="0">@Localizer["Azure PostgreSQL Database"]</GcdsHeading>
       </MudStack>
 
-      <GcdsText MarginTop="0" MarginBottom="0">
+      <GcdsText Size="small" MarginTop="0" MarginBottom="0">
         @Localizer["This is a flexible PostgreSQL database hosted in Azure. It is used to store data for this project. You can view the details of the connection by clicking the button below."]
       </GcdsText>
       <div>
         @if (ProjectResource.Status == TerraformStatus.Completed)
         {
 
-          <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+          <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Size="GcdsButtonSize.Small"
                       Href="@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.SqlDatabase}")">
             @Localizer["View Connection Details"]
           </GcdsButton>
