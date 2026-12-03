@@ -7,6 +7,8 @@ public class ApprovalForm
 {
     public const string DATASET_DATA_TYPE_VALUE = "Data";
     public const string OPEN_INFORMATION_DATA_TYPE_VALUE = "Info";
+    public const string DATASET_SERVER_STAGING = "registry-staging.open.canada.ca";
+    public const string DATASET_SERVER_PUBLISHING = "registry.open.canada.ca";
 
     /** Section:  **/
     [Key]

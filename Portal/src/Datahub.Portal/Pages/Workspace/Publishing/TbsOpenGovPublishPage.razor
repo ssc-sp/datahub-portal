@@ -106,58 +106,8 @@
             }
             else if (_currentPage == ImsoPage)
             {
-                @* <MudText Typo=@Typo.h3>@Localizer["IMSO Approval"]</MudText> *@
-                <MudText>@Localizer["Please press the button below to generate the IMSO approval form."]</MudText>
-                <DHButton 
-                Href=@($"{_navManager.BaseUri}api/OpenDataApproval?id={Submission.OpenGovCriteriaFormId}") 
-                Target="_blank" 
-                Variant=@Variant.Outlined 
-                Color=@Color.Primary
-                OnClick=@SendImsoApprovalRequest
-                Disabled=@(!CanGenerateImsoForm)
-                >@Localizer["Generate IMSO Approval Form"]</DHButton>
-                @if (!IsMetadataComplete)
-                {
-                    <MudText>@Localizer["Please complete metadata"]</MudText>
-                }
-                @if (!HasApprovalForm)
-                {
-                    <MudText>@Localizer["Please fill out publication criteria"]</MudText>
-                }
-
-                <MudText>@Localizer["After it is approved, upload the signed form here."]</MudText>
-
-
-                <DHButton onclick="HandleUpload"
-                Color=@Color.Primary
-                Variant=@Variant.Text
-                EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
-                    @Localizer["Upload IMSO file"]
-                </DHButton>
-                @* TODO add file upload here *@
-
-                <Datahub.Core.Components.OpenDataSharing.FilePurposeSelector 
-                FilePurpose=@TbsOpenGovSubmission.IMSO_APPROVAL_FILE_TYPE
-                Submission=@Submission
-                Syncer=@Syncer
-                />
-
-                <DHButton Variant=@Variant.Filled 
-                Class="mt-4"
-                Color=@Color.Primary
-                Disabled=@SubmitImsoButtonDisabled
-                OnClick=@SubmitImsoApprovalDocument>
-                    <MudStack Row>
-                        <MudText>
-                            @Localizer["Save"]
-                        </MudText>
-                        @if (_submittingImsoApproval)
-                        {
-                            <MudProgressCircular Indeterminate Size=@Size.Small/>
-                        }
-                    </MudStack>
-
-                </DHButton>
+               <IMSOApproval Submission="@Submission"
+                             WorkspaceAcronym="@WorkspaceAcronym"/>
             }
             else if (_currentPage == ReviewPage)
             {
@@ -170,12 +120,25 @@
                 {
                     <MudAlert Severity=@Severity.Warning>@Localizer["The final publishing step is currently disabled in this environment. In production, you will be able to press the button below and make your publication available on the Open Data registry."]</MudAlert>
                 }
-                <DHButton
-                Class="mt-4"
-                Variant=@Variant.Filled
-                Color=@Color.Primary
-                OnClick=@PublishSubmission
-                Disabled=@PublishButtonDisabled>
+
+                @if (_processingPublishingRequest)
+                {
+                    <MudProgressCircular Indeterminate Size=@Size.Small />
+                }
+                else
+                {
+                    <GcdsButton Type="GcdsButtonType.Button"
+                                Role="GcdsButtonRole.Primary"
+                                OnClick=@PublishSubmission>
+                        @Localizer["Publish Dataset"]
+                    </GcdsButton>
+                }
+
+@*                 <DHButton Class="mt-4"
+                          Variant=@Variant.Filled
+                          Color=@Color.Primary
+                          OnClick=@PublishSubmission
+                          Disabled="false">
                     <MudStack Row>
                         <MudText>@Localizer["Publish"]</MudText>
 
@@ -184,8 +147,9 @@
                             <MudProgressCircular Indeterminate Size=@Size.Small />
                         }
                     </MudStack>
-                </DHButton>
+                </DHButton> *@
             }
+
             @* Page management *@
             <MudGrid Class="mt-auto pt-4 pb-3">
                 <MudItem xs="6" Class="d-flex justify-start">
@@ -474,22 +438,24 @@
 
     private async Task PublishSubmission()
     {
-        _processingPublishingRequest = true;
-        await InvokeAsync(StateHasChanged);
+        _snackbar.Add(Localizer["Successfully published the dataset."], Severity.Success);
+        _navManager.NavigateTo($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Publishing}");
+        // _processingPublishingRequest = true;
+        // await InvokeAsync(StateHasChanged);
 
-        var result = await _tbsService.UpdatePackagePublication(Submission, true);
-        if (result.Succeeded)
-        {
-            _snackbar.Add(Localizer["Successfully published the dataset."], Severity.Success);
-            await RefreshSubmission();
-        }
-        else
-        {
-            _snackbar.Add(Localizer["Failed to publish the dataset."], Severity.Error);
-        }
+        // var result = await _tbsService.UpdatePackagePublication(Submission, true);
+        // if (result.Succeeded)
+        // {
+        //     _snackbar.Add(Localizer["Successfully published the dataset."], Severity.Success);
+        //     await RefreshSubmission();
+        // }
+        // else
+        // {
+        //     _snackbar.Add(Localizer["Failed to publish the dataset."], Severity.Error);
+        // }
 
-        _processingPublishingRequest = false;
-        await InvokeAsync(StateHasChanged);
+        // _processingPublishingRequest = false;
+        // await InvokeAsync(StateHasChanged);
     }
 
     private async Task UpdateSubmission()

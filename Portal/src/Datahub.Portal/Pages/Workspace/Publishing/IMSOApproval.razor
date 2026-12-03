@@ -1,0 +1,165 @@
+@using Datahub.Application.Services.Publishing
+@using Datahub.Core.Model.Users
+@using GcdsWrapper.Blazor
+
+@inject NavigationManager _navManager;
+@inject ITbsOpenDataService _tbsService;
+@inject ISnackbar _snackbar;
+@inject IUserInformationService _userService
+
+<MudStack>
+    <GcdsText>@Localizer["Please press the button below to generate the IMSO approval form."]</GcdsText>
+    <GcdsButton Type="GcdsButtonType.Link"
+                Download="true"
+                Role="GcdsButtonRole.Primary"
+                Href=@($"{_navManager.BaseUri}api/OpenDataApproval?id={Submission.OpenGovCriteriaFormId}")
+                Target="_blank"
+                OnClick=@SendImsoApprovalRequest>
+        @Localizer["Generate IMSO Approval Form"]
+    </GcdsButton>
+
+    @* <DHButton Href=@($"{_navManager.BaseUri}api/OpenDataApproval?id={Submission.OpenGovCriteriaFormId}")
+              Target="_blank"
+              Variant=@Variant.Outlined
+              Color=@Color.Primary
+              OnClick=@SendImsoApprovalRequest >
+              @Localizer["Generate IMSO Approval Form"]
+    </DHButton> *@
+
+    @* <MudText>@Localizer["After it is approved, upload the signed form here."]</MudText> *@
+
+    <GcdsButton Type="GcdsButtonType.Button"
+                Role="GcdsButtonRole.Primary"
+                OnClick=@HandleUpload>
+        @Localizer["Upload IMSO file"]
+    </GcdsButton>
+
+@*     <DHButton onclick="HandleUpload"
+              Color=@Color.Primary
+              Variant=@Variant.Text
+              EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
+        @Localizer["Upload IMSO file"]
+    </DHButton> *@
+
+    <Datahub.Core.Components.OpenDataSharing.FilePurposeSelector FilePurpose=@TbsOpenGovSubmission.IMSO_APPROVAL_FILE_TYPE
+                                                                 Submission=@Submission
+                                                                 Syncer=@Syncer />
+
+    @* <DHButton Variant=@Variant.Filled
+              Class="mt-4"
+              Color=@Color.Primary
+              OnClick=@SubmitImsoApprovalDocument>
+        <MudStack Row>
+            <MudText>
+                @Localizer["Save"]
+            </MudText>
+            @if (_submittingImsoApproval)
+            {
+                <MudProgressCircular Indeterminate Size=@Size.Small />
+            }
+        </MudStack>
+
+    </DHButton> *@
+</MudStack>
+
+@code {
+    [Parameter]
+    public string WorkspaceAcronym { get; set; }
+
+    [Parameter]
+    public TbsOpenGovSubmission Submission { get; set; }
+
+    [Parameter]
+    public EventCallback OnSubmissionUpdated { get; set; }
+
+    [Parameter]
+    public EventCallback OnSubmissionRefreshed { get; set; }
+
+    private PortalUser _requestingUser;
+    private bool SubmissionLoaded => _initialized && Submission != null;
+    private bool _initialized = false;
+    private bool _canBeSubmitted = false;
+    private bool _submittingImsoApproval = false;
+    private IJSObjectReference _module = null!;
+    private GenericSyncer Syncer = new();
+    private IDictionary<OpenDataPublishFile, string> _initialFilePurposes = new Dictionary<OpenDataPublishFile, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // _stepInfo = _steps.ToDictionary(s => s, s => GetStepPair(s));
+        // _stepStates = _steps.ToDictionary(s => s, s => DHSteps<StatusEnum>.StepState.Queued);
+
+        _canBeSubmitted = await _tbsService.IsWorkspaceReadyForSubmission(WorkspaceAcronym);
+
+        InitializeLoadedSubmission();
+
+        _requestingUser = Submission?.RequestingUser ?? await _userService.GetCurrentPortalUserAsync();
+
+        if (Syncer != null) Syncer.Notify += StateHasChanged;
+
+        _initialized = true;
+
+        await base.OnInitializedAsync();
+    }
+
+    private async Task UpdateSubmission()
+    {
+        if (OnSubmissionUpdated.HasDelegate)
+        {
+            await OnSubmissionUpdated.InvokeAsync();
+        }
+    }
+
+
+    private async Task SendImsoApprovalRequest()
+    {
+        Submission.ImsoApprovalRequestDate = DateTime.Today;
+        await UpdateSubmission();
+    }
+
+    private async Task SubmitImsoApprovalDocument()
+    {
+        _submittingImsoApproval = true;
+        await InvokeAsync(StateHasChanged);
+
+        var result = await _tbsService.UpdatePackageImsoApproval(Submission, true);
+        if (result.Succeeded)
+        {
+            _snackbar.Add(Localizer["Successfully submitted IMSO approval."], Severity.Success);
+            await RefreshSubmission();
+        }
+        else
+        {
+            _snackbar.Add(Localizer["Failed to submit IMSO approval."], Severity.Error);
+        }
+
+        _submittingImsoApproval = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RefreshSubmission()
+    {
+        if (OnSubmissionRefreshed.HasDelegate)
+        {
+            await OnSubmissionRefreshed.InvokeAsync();
+        }
+
+        InitializeLoadedSubmission();
+    }
+
+    private void InitializeLoadedSubmission()
+    {
+        if (!SubmissionLoaded) return;
+
+        _initialFilePurposes = Submission.Files.ToDictionary(f => f, f => f.FilePurpose);
+
+        // SetStatusSteps();
+    }
+
+    private async Task HandleUpload()
+    {
+        Console.WriteLine("upload");
+        // await _module.InvokeVoidAsync("promptForFileUpload");
+    }
+
+}

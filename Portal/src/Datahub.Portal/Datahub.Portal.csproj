@@ -85,6 +85,10 @@
 		<EmbeddedResource Include="i18n\*.json" WithCulture="false" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Compile Include="Pages\Workspace\Publishing\IMSOApproval.razor.js" />
+	</ItemGroup>
+
 	<!-- Use the minified CSS during publish (Release) but keep your code referencing site.css -->
 	<Target Name="UseMinifiedCssOnPublish" AfterTargets="ComputeFilesToPublish" Condition="'$(Configuration)'=='Release'">
 		<ItemGroup>

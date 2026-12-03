@@ -1,4 +1,6 @@
-﻿namespace Datahub.Metadata.Model;
+using System.ComponentModel.DataAnnotations;
+
+namespace Datahub.Metadata.Model;
 
 public class ApprovalForm
 {

@@ -13,7 +13,7 @@
 {
     <MudStack>
         @* <GcdsHeading Tag="h3">@Localizer["Open Government Publishing Criteria"]</GcdsHeading> *@
-        <MudForm Model="@_approvalForm" @oninput="IsValidChanged">
+        <MudForm Model="@_approvalForm" IsValid="@_areFlagsChecked" IsValidChanged="IsValidChanged">
             <GcdsInput @bind-Value="_approvalForm.Dataset_Title_TXT"
                        Id="open-gov-dataset-title"
                        Name="open-gov-dataset-title"
@@ -69,15 +69,12 @@
                        Name="open-gov-section-name"
                        Label="@Localizer["Section"]"
                        Required />
-            
-            <GcdsCheckboxes Name="open-government-flags"
+            @* <GcdsCheckboxes Name="open-government-flags"
                             Legend="@Localizer["Flags"]"
-                            Options="@OpenGovernmentFlagOptions"
-                            Value="@OpenGovermentFlags"
+                            Options="OpenGovernmentFlagOptions"
+                            Value="@OpenGovernmentFlags"
                             ValueChanged="HandleFlagsChanged"
-                            ValueExpression="() => OpenGovermentFlags"
-                            Required />
-
+                            ValueExpression="() => OpenGovernmentFlags" /> *@
             <GcdsButton Type="GcdsButtonType.Button"
                         Role="GcdsButtonRole.Primary"
                         OnClick="HandleValidSubmit">
@@ -166,8 +163,9 @@
         new("publishing", "Publishing", "Publishing")
     ];
 
-    private string[] OpenGovermentFlags = [];
-    private IReadOnlyCollection<GcdsCheckboxOption> OpenGovernmentFlagOptions =>
+    private bool _areFlagsChecked = false;
+    private string[] OpenGovernmentFlags = [];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptions =>
     [
             new("flag-confidentiality", Localizer["APPROVAL-FORM.Confidentiality_FLAG"], "flag-confidentiality"),
             new("flag-exemptions", Localizer["APPROVAL-FORM.Subject_To_Exceptions_Or_Exclusions_FLAG"], "flag-exemptions"),
@@ -352,21 +350,17 @@
 
     private async Task HandleFlagsChanged(string[]? values)
     {
-        if (values != null && OpenGovermentFlags != null)
+        if (values != null)
         {
-            Console.WriteLine("start: ");
-            foreach (var value in values)
-            {
-                Console.Write(value);
-
-            }
-            Console.WriteLine(values.Count());
+            // Console.WriteLine(values.Count() + ", " + OpenGovernmentFlagOptions.Count() + ": " + (values.Count() == OpenGovernmentFlagOptions.Count()));
+            _areFlagsChecked = (values.Count() == OpenGovernmentFlagOptions.Count());
+            Console.WriteLine(_areFlagsChecked);
         }
     }
 
     private Task IsValidChanged()
     {
-        IsNextPageDisabled = false;
+        IsNextPageDisabled = (_areFlagsChecked);
         return IsNextPageDisabledChanged.InvokeAsync(IsNextPageDisabled);
     }
 }
