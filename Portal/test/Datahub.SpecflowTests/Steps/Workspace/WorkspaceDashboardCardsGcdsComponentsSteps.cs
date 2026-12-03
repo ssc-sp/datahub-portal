@@ -328,6 +328,7 @@ public sealed class WorkspaceDashboardCardsGcdsComponentsSteps : BunitTestSteps
     {
         headings.Should().ContainSingle();
         text.Should().ContainSingle();
+        text.Should().OnlyContain(item => item.Instance.Size == "small");
         mudText.Should().BeEmpty();
     }
 
@@ -339,6 +340,7 @@ public sealed class WorkspaceDashboardCardsGcdsComponentsSteps : BunitTestSteps
         buttons.Should().HaveCount(expectedCount);
         buttons.Should().OnlyContain(button => button.Instance.Type == GcdsButtonType.Link);
         buttons.Should().OnlyContain(button => button.Instance.Role == GcdsButtonRole.Secondary);
+        buttons.Should().OnlyContain(button => button.Instance.Size == GcdsButtonSize.Small);
         legacyButtons.Should().BeEmpty();
     }
 
