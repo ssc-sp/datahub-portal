@@ -13,18 +13,18 @@
         <MudSpacer />
 
       </MudStack>
-      <GcdsText MarginTop="0" MarginBottom="0">
+      <GcdsText Size="small" MarginTop="0" MarginBottom="0">
         @Localizer["Navigate to the Azure App Service to view your web application, where you can serve interactive and user-friendly dashboards."]
       </GcdsText>
       <div>
         @if (ProjectResource.Status == TerraformStatus.Completed)
         {
           <MudStack Row>
-            <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Href="@GetWebAppUrl()">
+            <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Size="GcdsButtonSize.Small" Href="@GetWebAppUrl()">
               @Localizer["Navigate to Web App"]
             </GcdsButton>
             <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceAdmin" ProjectAcronym="@WorkspaceAcronym">
-              <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary"
+              <GcdsButton Type="GcdsButtonType.Link" Role="GcdsButtonRole.Secondary" Size="GcdsButtonSize.Small"
                           Href=@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{_reverseProxyConfigService.WebAppPrefix}")>
                 @Localizer["View Web App configuration"]
               </GcdsButton>
