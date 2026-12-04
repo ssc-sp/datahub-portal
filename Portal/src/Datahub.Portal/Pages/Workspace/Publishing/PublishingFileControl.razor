@@ -1,44 +1,45 @@
-﻿@* PublishingFileControl.razor *@
+@using GcdsWrapper.Blazor
+@* PublishingFileControl.razor *@
 
 @if (File != null)
 {
     @if (File.UploadStatus == OpenDataPublishFileUploadStatus.NotStarted || string.IsNullOrEmpty(File.FilePurpose))
     {
-        <MudText>@_notStartedMessageInternal</MudText>
+        <GcdsText>@_notStartedMessageInternal</GcdsText>
     }
     else if (File.UploadStatus == OpenDataPublishFileUploadStatus.ReadyToUpload)
     {
         <MudStack Row AlignItems=@AlignItems.Center>
             <DHButton OnClick=@UploadClicked Color=@Color.Primary Variant=@Variant.Filled Disabled=@_disableButtonInternal>@_uploadButtonLabelInternal</DHButton>
-            <MudText>@Localizer["Ready to upload"]</MudText>
+            <GcdsText>@Localizer["Ready to upload"]</GcdsText>
         </MudStack>
     }
     else if (File.UploadStatus == OpenDataPublishFileUploadStatus.InProgress)
     {
         <MudStack Row AlignItems=@AlignItems.Center>
             <MudProgressCircular Size=@Size.Small Indeterminate />
-            <MudText>@Localizer["Uploading"]</MudText>
+            <GcdsText>@Localizer["Uploading"]</GcdsText>
         </MudStack>
     } 
     else if (File.UploadStatus == OpenDataPublishFileUploadStatus.Completed)
     {
         <MudStack Row AlignItems=@AlignItems.Center>
             <DHIcon Icon=@Icons.Material.Filled.Check Color=@Color.Success Size=@Size.Medium />
-            <MudText>@Localizer["Upload complete"]</MudText>
+            <GcdsText>@Localizer["Upload complete"]</GcdsText>
         </MudStack>
     }
     else if (File.UploadStatus == OpenDataPublishFileUploadStatus.Failed)
     {
         <MudStack Row AlignItems=@AlignItems.Center>
             <DHIcon Icon=@Icons.Material.Filled.Cancel Color=@Color.Error Size=@Size.Medium />
-            <MudText>@Localizer["Upload failed"]</MudText>
+            <GcdsText>@Localizer["Upload failed"]</GcdsText>
             @* TODO: expand/popup to show error *@
         </MudStack>
     }
 }
 else
 {
-    <MudText>@Localizer["No file specified"]</MudText>
+    <GcdsText>@Localizer["No file specified"]</GcdsText>
 }
 
 @code {

@@ -1,0 +1,192 @@
+@using Datahub.Application.Services.Publishing
+@using GcdsWrapper.Blazor
+
+@inject ITbsOpenDataService _tbsService;
+
+
+<MudTable T=@OpenDataPublishFile
+          Items=@Submission.Files
+          ContainerClass="mb-4"
+          Elevation="0"
+          Outlined>
+    <HeaderContent>
+        <MudTh>
+            <GcdsText>@Localizer["File Name"]</GcdsText>
+        </MudTh>
+        <MudTh>
+            <GcdsText>@Localizer["File Purpose"]</GcdsText>
+        </MudTh>
+        <MudTh>
+            <GcdsText>@Localizer["Status"]</GcdsText>
+        </MudTh>
+        <MudTh>
+            <GcdsText>@Localizer["Remove File"]</GcdsText>
+        </MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>
+            <GcdsText>@context.FileName</GcdsText>
+        </MudTd>
+        <MudTd>
+            <GcdsSelect Id="publishing-files"
+                        Name="publishing-files"
+                        Label="@Localizer["File purpose"]"
+                        HideLabel="true"
+                        DefaultValue="@Localizer["Select Option"]"
+                        Value="@context.FilePurpose"
+                        ValueExpression="() => context.FilePurpose">
+                @foreach (var purpose in AVAILABLE_FILE_PURPOSES)
+                {
+                    <option value=@purpose>@purpose</option>
+                }
+            </GcdsSelect>
+            @* <MudSelect T=@string
+                       Label=@Localizer["File Purpose"]
+                       @bind-Value=@context.FilePurpose
+                       ReadOnly=@(!IsFilePurposeChangeable(context))
+                       ToStringFunc=@GetFilePurposeLabel>
+
+                <MudSelectItem Value=default(string) />
+
+                @foreach (var purpose in AVAILABLE_FILE_PURPOSES)
+                {
+                    <MudSelectItem Value=@purpose Disabled=@(!IsPurposeSubmittable(purpose)) />
+                }
+
+            </MudSelect> *@
+        </MudTd>
+        <MudTd>
+            <PublishingFileControl File=@context
+                                   OnUploadHandler=@UploadFileHandler
+                                   CanPublish=@CanFileBePublished(context) />
+        </MudTd>
+@*         <MudTd>
+            <MudTooltip Text=@Localizer["Edit File Info"]>
+                <div class="sr-only">@Localizer["Edit File Info"]</div>
+                <MudIconButton Icon=@Icons.Material.Filled.Edit
+                               Disabled=@(false)
+                               OnClick=@(async () => await ShowFileInfoDialog(context)) />
+            </MudTooltip>
+        </MudTd> *@
+        <MudTd>
+            <GcdsButton Type="GcdsButtonType.Button"
+                        Role="GcdsButtonRole.Danger" >
+                @Localizer["Remove file"]
+            </GcdsButton>
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+<GcdsButton Type="GcdsButtonType.Link"
+            Role="GcdsButtonRole.Primary"
+            OnClick=@UpdateSubmission
+            Disabled >
+    @Localizer["Update"]
+</GcdsButton>
+@* <DHButton Color=@Color.Primary
+          Variant=@Variant.Filled
+          OnClick=@UpdateSubmission
+          Disabled=@(!FilePurposesHaveChanged())>@Localizer["Update"]</DHButton> *@
+
+<GcdsText>@Localizer["Click the button to add the IMSO file. You will be redirected to storage."]</GcdsText>
+
+<GcdsButton Type="GcdsButtonType.Link"
+            Role="GcdsButtonRole.Primary"
+            Href=@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Storage}") >
+    @Localizer["Add Files"]
+</GcdsButton>
+
+@* <DHButton Href=@($"/{PageRoutes.WorkspacePrefix}/{WorkspaceAcronym}/{WorkspaceSidebar.SectionViews.Storage}")
+          Color=@Color.Primary
+          Variant=@Variant.Text
+          EndIcon=@Icons.Material.Outlined.KeyboardDoubleArrowRight>
+    @Localizer["Add Files"]
+</DHButton> *@
+
+@code {
+    [Parameter]
+    public TbsOpenGovSubmission Submission { get; set; }
+
+    [Parameter]
+    public string WorkspaceAcronym { get; set; }
+
+    [Parameter]
+    public EventCallback OnSubmissionUpdated { get; set; }
+
+    private bool SubmissionLoaded => _initialized && Submission != null;
+    private bool _initialized = false;
+    private bool _canBeSubmitted = false;
+    private IDictionary<OpenDataPublishFile, string> _initialFilePurposes = new Dictionary<OpenDataPublishFile, string>();
+    private bool FilePurposesHaveChanged() => _initialFilePurposes.Any(kvp => kvp.Key.FilePurpose != kvp.Value);
+    private string GetFilePurposeLabel(string filePurpose) => string.IsNullOrEmpty(filePurpose) ? Localizer["N/A"] : Localizer[$"{Submission.LocalizationPrefix}.FileTypes.{filePurpose}"];
+    private bool CanFileBePublished(OpenDataPublishFile file) => _canBeSubmitted && !FilePurposesHaveChanged() && IsPurposeSubmittable(file.FilePurpose);
+    private bool IsPurposeSubmittable(string purpose) => SUBMISSION_FILE_PURPOSES.Contains(purpose);
+    private static readonly string[] SUBMISSION_FILE_PURPOSES = new string[]
+    {
+        TbsOpenGovSubmission.DATASET_FILE_TYPE,
+        TbsOpenGovSubmission.GUIDE_FILE_TYPE
+    };
+    private static readonly string[] AVAILABLE_FILE_PURPOSES = new string[]
+    {
+        TbsOpenGovSubmission.DATASET_FILE_TYPE,
+        TbsOpenGovSubmission.GUIDE_FILE_TYPE,
+        TbsOpenGovSubmission.IMSO_APPROVAL_FILE_TYPE
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // _canBeSubmitted = await _tbsService.IsWorkspaceReadyForSubmission(WorkspaceAcronym);
+
+        InitializeLoadedSubmission();
+
+        // _requestingUser = Submission?.RequestingUser ?? await _userService.GetCurrentPortalUserAsync();
+
+        // if (Syncer != null) Syncer.Notify += StateHasChanged;
+
+        _initialized = true;
+
+        await base.OnInitializedAsync();
+    }
+
+    private void InitializeLoadedSubmission()
+    {
+        if (!SubmissionLoaded) return;
+
+        _initialFilePurposes = Submission.Files.ToDictionary(f => f, f => f.FilePurpose);
+
+    }
+
+    private async Task UpdateSubmission()
+    {
+        if (OnSubmissionUpdated.HasDelegate)
+        {
+            await OnSubmissionUpdated.InvokeAsync();
+        }
+    }
+
+    public async Task UploadFileHandler(OpenDataPublishFile file)
+    {
+        file.UploadStatus = OpenDataPublishFileUploadStatus.InProgress;
+        await InvokeAsync(StateHasChanged);
+
+        _ = await _tbsService.UploadFile(file);
+    }
+    // [Parameter]
+    // public EventCallback OnSubmissionRefreshed { get; set; }
+
+    private bool IsFilePurposeChangeable(OpenDataPublishFile file)
+    {
+        var changeable = string.IsNullOrEmpty(file.FilePurpose) || SUBMISSION_FILE_PURPOSES.Contains(file.FilePurpose);
+        changeable = changeable && file.UploadStatus == OpenDataPublishFileUploadStatus.NotStarted || file.UploadStatus == OpenDataPublishFileUploadStatus.ReadyToUpload;
+
+        return changeable;
+    }
+
+    private void RemoveFile(OpenDataPublishFile file)
+    {
+        if(Submission != null && Submission.Files.Contains(file))
+        {
+            Submission.Files.Remove(file);
+        }
+    }
+}

@@ -322,11 +322,13 @@ public partial class FileExplorer
 
     private async Task HandlePublishFiles(IEnumerable<FileMetadata> files)
     {
-        if (!_config.CkanConfiguration.IsFeatureEnabled)
-        {
-            await Task.CompletedTask;
-            return;
-        }
+        // READD
+        //if (!_config.CkanConfiguration.IsFeatureEnabled)
+        //{
+        //    Console.WriteLine("im the problem its me");
+        //    await Task.CompletedTask;
+        //    return;
+        //}
 
         var dialogParams = new DialogParameters<PublishNewDatasetDialog>
         {

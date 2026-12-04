@@ -182,9 +182,11 @@ public partial class StorageHeading
             .Select(sel => Files?.FirstOrDefault(f => f.name == sel))
             .Where(f => f is not null)
             .Select(f => f!);
+        Console.WriteLine("sanctuary garden");
 
         if (publishFiles is null)
             return;
+        Console.WriteLine(publishFiles.ElementAt(0).filename);
 
         await OnPublishFiles.InvokeAsync(publishFiles);
         //TODO telemetry

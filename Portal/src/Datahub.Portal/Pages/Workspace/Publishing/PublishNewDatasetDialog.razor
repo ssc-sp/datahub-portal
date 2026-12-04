@@ -2,61 +2,93 @@
 
 @using Datahub.Application.Services.Publishing;
 @using Datahub.Shared.Entities
+@using GcdsWrapper.Blazor
 @inject IOpenDataPublishingService _publishingService
 
 <MudDialog>
     <DialogContent>
         <MudForm @ref=@_form FieldChanged="@FieldChanged">
-            @if (IsFileExplorerDialog)
-            {
-                @if (HasFiles)
+            <MudStack>
+                @if (IsFileExplorerDialog)
                 {
-                    <MudText Typo=@Typo.h3>@Localizer["Files"]</MudText>
-                    <MudList T="string">
+                    @if (HasFiles)
+                    {
+                        <GcdsText Size="h3">
+                            @Localizer["Files"]
+                        </GcdsText>
                         @foreach(var f in Files)
                         {
-                            <MudListItem T="string"><MudText>@f.filename</MudText></MudListItem>
-                        }
-                    </MudList>
-                }
-                <MudDivider DividerType="DividerType.Middle"/>
-
-                <MudText Typo=@Typo.h3>@Localizer["Dataset"]</MudText>
-                <MudSelect 
-                    T=@OpenDataSubmission 
-                    Label=@Localizer["Select Dataset"]
-                    @bind-Value=@SelectedSubmission 
-                    ToStringFunc=@SelectedSubmissionLabel>
-                    <MudSelectItem Value=default(OpenDataSubmission) />
-                    @if (AreSubmissionsAvailable)
-                    {
-                        <MudDivider />
-                        @foreach (var s in _availableSubmissions)
-                        {
-                            <MudSelectItem Value=@s />
+                            <GcdsDetails DetailsTitle="@f.filename">
+                                <GcdsText Size="h4">@Localizer["Created by: "]@f.createdby</GcdsText>
+                                <GcdsText Size="h4">@Localizer["Last modified: "]@f.lastmodifiedts.ToString()</GcdsText>
+                                <GcdsText Size="h4">@Localizer["Security classification: "]@f.securityclass</GcdsText>
+                            </GcdsDetails>
                         }
                     }
-                </MudSelect>
-            }
-            <MudTextField 
-                @bind-Value=@_datasetTitle 
-                Label=@Localizer["Dataset Title"] 
-                Required 
-                RequiredError=@Localizer["Required"]
-                Immediate
-                DebounceInterval="300"
-                Disabled=@IsExistingSubmissionSelected />
-            <MudSelect T=@OpenDataPublishProcessType @bind-Value=@_processType ToStringFunc=@ProcessTypeLabel Disabled=@IsExistingSubmissionSelected>
-                @foreach (var t in _availableTypes)
-                {
-                    <MudSelectItem Value=@t />
+                    <MudDivider DividerType="DividerType.Middle"/>
+
+                    <GcdsText Size="h3">
+                        @Localizer["Dataset"]
+                    </GcdsText>
+
+                    @* <GcdsSelect Id="dataset-select"
+                                Name="dataset-select"
+                                Label=@Localizer["Dataset"]
+                                DefaultValue="@Localizer["Select Dataset"]"
+                                Value=@_selectedDataset
+                                ValueExpression="() => _selectedDataset"
+                                OnChange="">
+                        @if (AreSubmissionsAvailable)
+                        {
+                            @foreach (var s in _availableSubmissions)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        }
+                    </GcdsSelect> *@
+
+                    <MudSelect 
+                        T=@OpenDataSubmission                        
+                        @bind-Value=@SelectedSubmission 
+                        ToStringFunc=@SelectedSubmissionLabel>
+                        <MudSelectItem Value=default(OpenDataSubmission) />
+                        @if (AreSubmissionsAvailable)
+                        {
+                            <MudDivider />
+                            @foreach (var s in _availableSubmissions)
+                            {
+                                <MudSelectItem Value=@s />
+                            }
+                        }
+                    </MudSelect>
                 }
-            </MudSelect>
+               @*  <MudTextField 
+                    @bind-Value=@_datasetTitle 
+                    Label=@Localizer["Dataset Title"] 
+                    Required 
+                    RequiredError=@Localizer["Required"]
+                    Immediate
+                    DebounceInterval="300"
+                    Disabled=@IsExistingSubmissionSelected />
+                <MudSelect T=@OpenDataPublishProcessType @bind-Value=@_processType ToStringFunc=@ProcessTypeLabel Disabled=@IsExistingSubmissionSelected>
+                    @foreach (var t in _availableTypes)
+                    {
+                        <MudSelectItem Value=@t />
+                    }
+                </MudSelect> *@
+            </MudStack>
         </MudForm>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick=@Cancel>@Localizer["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" OnClick=@Submit Disabled=@(!IsReadyToSubmit)>@Localizer["Ok"]</MudButton>
+        <GcdsButton OnClick=@Cancel>
+            @Localizer["Cancel"]
+        </GcdsButton>
+        <GcdsButton Type="GcdsButtonType.Button"
+                    Role="GcdsButtonRole.Primary"
+                    OnClick=@Submit
+                    Disabled=@(!IsReadyToSubmit)>
+            @Localizer["OK"]
+        </GcdsButton>
     </DialogActions>
 </MudDialog>
 
@@ -81,6 +113,7 @@
     private string _datasetTitle;
     private OpenDataPublishProcessType _processType = OpenDataPublishProcessType.TbsOpenGovPublishing;
     private OpenDataSubmission _selectedSubmission = null;
+    private string _selectedDataset = String.Empty;
 
     private MudForm _form;
     private bool IsReadyToSubmit => !string.IsNullOrWhiteSpace(_datasetTitle) || IsExistingSubmissionSelected;
@@ -105,7 +138,7 @@
 
     private string ProcessTypeLabel(OpenDataPublishProcessType processType) => Localizer[$"{processType.ToString()}.TypeName"];
 
-    private string SelectedSubmissionLabel(OpenDataSubmission s) => s is null ? Localizer["Create New..."] : s.SelectableDatasetTitle(Localizer);
+    private string SelectedSubmissionLabel(OpenDataSubmission s) => s is null ? Localizer["Select Dataset"] : s.SelectableDatasetTitle(Localizer);
 
     private async Task FieldChanged()
     {
