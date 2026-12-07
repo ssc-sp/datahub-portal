@@ -10,6 +10,8 @@
 @using Datahub.Shared
 @using Datahub.Shared.Entities
 @using Datahub.Shared.Entities.WorkspaceToolConfiguration
+@using GcdsWrapper.Blazor
+@using GcdsWrapper.Blazor.Markdown
 @using MudBlazor.Utilities
 
 @inherits ViewUserBase<WorkspaceToolboxPage>
@@ -119,6 +121,7 @@
                                         Class="mr-4 mb-3 mt-2"
                                         HtmlTag="button"
                                         OnClick="@(_ => NextStep(stepper))"
+                                        Disabled="@(RequiresAppServiceAttestation && !IsAppServiceAttested)"
                                         EndIcon="@Icons.Material.Outlined.Check"
                                         id="@CompleteButtonId">
                                 @Localizer["Complete request"]
@@ -416,10 +419,25 @@
                                     <MudText>
                                         @Localizer["{0:C2} monthly spend ({1:F2}% of budget)", _workspaceCosts.Monthly, _workspaceCosts.Monthly / _workspaceCosts.Budget * 100]
                                     </MudText>
+                                    @if (RequiresAppServiceAttestation)
+                                    {
+                                        <MudPaper Elevation="0" Outlined Class="pa-4" id="@AppServiceAttestationId">
+                                            <GcdsHeading Tag="h3" MarginTop="0">
+                                                @Localizer["Protected B App Service attestation"]
+                                            </GcdsHeading>
+                                            <GcdsMarkdown Value="@Localizer["Protected B App Service attestation placeholder content"]" />
+                                            <GcdsCheckboxes Name="protected-b-app-service-attestation"
+                                                            Legend="@Localizer["Protected B App Service attestation"]"
+                                                            Options="@AppServiceAttestationOptions"
+                                                            Value="@_appServiceAttestationSelections"
+                                                            ValueChanged="HandleAppServiceAttestationChanged"
+                                                            ValueExpression="@(() => _appServiceAttestationSelections)" />
+                                        </MudPaper>
+                                    }
+                                    <MudText>
+                                        @Localizer["By clicking complete, you are confirming that the information above is correct and that you understand the cost implications of your request."]
+                                    </MudText>
                                 </MudStack>
-                                <MudText>
-                                    @Localizer["By clicking complete, you are confirming that the information above is correct and that you understand the cost implications of your request."]
-                                </MudText>
                             </MudStack>
                         </MudStep>
                     </ChildContent>
@@ -687,6 +705,7 @@
     public static string ReviewConfigurationId => "review-configuration";
     public static string CompletionStepTitleId => "completion-step-title";
     public static string CompletionStepsId => "completion-steps";
+    public static string AppServiceAttestationId => "app-service-attestation";
     public static string ElementId(string[] sections) => string.Join("-", sections);
 
     private List<CompletionStep> _completionSteps = [];
