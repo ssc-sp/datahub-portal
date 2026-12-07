@@ -419,25 +419,25 @@
                                     <MudText>
                                         @Localizer["{0:C2} monthly spend ({1:F2}% of budget)", _workspaceCosts.Monthly, _workspaceCosts.Monthly / _workspaceCosts.Budget * 100]
                                     </MudText>
+                                    @if (RequiresAppServiceAttestation)
+                                    {
+                                        <MudPaper Elevation="0" Outlined Class="pa-4" id="@AppServiceAttestationId">
+                                            <GcdsHeading Tag="h3" MarginTop="0">
+                                                @Localizer["Protected B App Service attestation"]
+                                            </GcdsHeading>
+                                            <GcdsMarkdown Value="@Localizer["Protected B App Service attestation placeholder content"]" />
+                                            <GcdsCheckboxes Name="protected-b-app-service-attestation"
+                                                            Legend="@Localizer["Protected B App Service attestation"]"
+                                                            Options="@AppServiceAttestationOptions"
+                                                            Value="@_appServiceAttestationSelections"
+                                                            ValueChanged="HandleAppServiceAttestationChanged"
+                                                            ValueExpression="@(() => _appServiceAttestationSelections)" />
+                                        </MudPaper>
+                                    }
+                                    <MudText>
+                                        @Localizer["By clicking complete, you are confirming that the information above is correct and that you understand the cost implications of your request."]
+                                    </MudText>
                                 </MudStack>
-                                <MudText>
-                                    @Localizer["By clicking complete, you are confirming that the information above is correct and that you understand the cost implications of your request."]
-                                </MudText>
-                                @if (RequiresAppServiceAttestation)
-                                {
-                                    <MudPaper Elevation="0" Outlined Class="pa-4" id="@AppServiceAttestationId">
-                                        <MudText Typo="Typo.h3" Class="mb-2">
-                                            @Localizer["Protected B App Service attestation"]
-                                        </MudText>
-                                        <GcdsMarkdown Value="@Localizer["Protected B App Service attestation placeholder content"]" />
-                                        <GcdsCheckboxes Name="protected-b-app-service-attestation"
-                                                        Legend="@Localizer["Protected B App Service attestation"]"
-                                                        Options="@AppServiceAttestationOptions"
-                                                        Value="@_appServiceAttestationSelections"
-                                                        ValueChanged="HandleAppServiceAttestationChanged"
-                                                        ValueExpression="@(() => _appServiceAttestationSelections)" />
-                                    </MudPaper>
-                                }
                             </MudStack>
                         </MudStep>
                     </ChildContent>
