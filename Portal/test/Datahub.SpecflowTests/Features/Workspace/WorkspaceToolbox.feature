@@ -268,6 +268,49 @@ the correct information in the page.
 
       # SUBMISSION
 
+    Scenario: Protected B App Service provisioning requires attestation
+        Given the workspace is Protected B
+        And the workspace does not have azure-app-service-enhanced
+        And the user is on the workspace toolbox page
+        When the user clicks the Add button for azure-app-service-enhanced, if it is true
+        And the user clicks the Next button
+        Then the Protected B App Service attestation should be displayed
+        And the Complete button should be disabled
+        When the user accepts the Protected B App Service attestation
+        Then the Complete button should be enabled
+        When the user clears the Protected B App Service attestation
+        Then the Complete button should be disabled
+
+    Scenario: Removing and re-adding Protected B App Service requires a fresh attestation
+        Given the workspace is Protected B
+        And the workspace does not have azure-app-service-enhanced
+        And the user is on the workspace toolbox page
+        When the user clicks the Add button for azure-app-service-enhanced, if it is true
+        And the user clicks the Next button
+        And the user accepts the Protected B App Service attestation
+        And the user clicks the Previous button
+        And the user clicks the Cancel button for azure-app-service-enhanced in the Add section
+        And the user clicks the Add button for azure-app-service-enhanced, if it is true
+        And the user clicks the Next button
+        Then the Complete button should be disabled
+
+    Scenario: Non-Protected B App Service provisioning does not require attestation
+        Given the workspace does not have azure-app-service
+        And the user is on the workspace toolbox page
+        When the user clicks the Add button for azure-app-service, if it is true
+        And the user clicks the Next button
+        Then the Protected B App Service attestation should not be displayed
+        And the Complete button should be enabled
+
+    Scenario: Removing an existing Protected B App Service does not require attestation
+        Given the workspace is Protected B
+        And the workspace has the azure-app-service-enhanced tool
+        And the user is on the workspace toolbox page
+        When the user clicks the Remove button for azure-app-service-enhanced, if it is true
+        And the user clicks the Next button
+        Then the Protected B App Service attestation should not be displayed
+        And the Complete button should be enabled
+
     Scenario: Users see the correct submission process information in the UI, the appropriate changes are applied to the database and the request is correctly sent to the RP after updating an existing configurable tool
         Given the workspace has the <existing-tool> tool
         And the <existing-tool> has an <existing-configuration> value for <configuration-parameter> (<db-name>,<suffix> in db)
