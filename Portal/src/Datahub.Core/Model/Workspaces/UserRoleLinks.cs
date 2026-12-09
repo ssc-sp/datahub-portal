@@ -41,6 +41,11 @@ namespace Datahub.Core.Model.Projects
         public DateTime? Approved_DT { get; set; }
 
         /// <summary>
+        /// Gets or sets the expiry date and time for this workspace assignment.
+        /// </summary>
+        public DateTimeOffset? RoleExpiryDate { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the user is a data steward.
         /// </summary>
         public bool IsDataSteward { get; set; }
