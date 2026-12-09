@@ -1,6 +1,7 @@
 @using Datahub.Application.Services.Notifications;
 @using Datahub.Application.Services.UserManagement
 @using Datahub.Application.Services.Notification;
+@using GcdsWrapper.Blazor
 @using Markdig
 
 @inject IDbContextFactory<DatahubProjectDBContext> _dbContextFactory
@@ -12,13 +13,13 @@
 @inject IGCNotifyService _gcNotifyService
 
 <MudStack Class="mb-4">
-  <MudText Typo="Typo.h2">@Localizer["Test Standard Emails"]</MudText>
-  <MudText Typo="Typo.body1">@Localizer["This allows you to test the standard FSDH email templates. Emails will only be sent to you."]</MudText>
+  <GcdsHeading Tag="h2">@Localizer["Test Standard Emails"]</GcdsHeading>
+  <GcdsText>@Localizer["This allows you to test the standard FSDH email templates. Emails will only be sent to you."]</GcdsText>
   @foreach (var notificationTest in NotificationTests)
   {
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SendTestNotification(notificationTest.Send))">
+    <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Primary" OnClick="@(() => SendTestNotification(notificationTest.Send))">
       @Localizer[notificationTest.Label]
-    </MudButton>
+    </GcdsButton>
   }
   <MudDivider />
 
