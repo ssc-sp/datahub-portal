@@ -14,39 +14,12 @@
 <MudStack Class="mb-4">
   <MudText Typo="Typo.h2">@Localizer["Test Standard Emails"]</MudText>
   <MudText Typo="Typo.body1">@Localizer["This allows you to test the standard FSDH email templates. Emails will only be sent to you."]</MudText>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestAccountCreatedNotification">
-    @Localizer["Send Account Created Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestAccountDeletionNoticeNotification">
-    @Localizer["Send Account Deletion Notice Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestAccountLockingNoticeNotification">
-    @Localizer["Send Account Locking Notice Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestWorkspaceCostNotification">
-    @Localizer["Send Workspace Cost Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestDataHubErrorNotification">
-    @Localizer["Send DataHub Error Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestDatahubResourceDeletedNotification">
-    @Localizer["Send Datahub Resource Deleted Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestDatahubWelcomeNotification">
-    @Localizer["Send Welcome Package Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestWorkspaceInactiveNotification">
-    @Localizer["Send Workspace Inactive Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestBugReportNotification">
-    @Localizer["Send Bug Report Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestInfectedFileNotification">
-    @Localizer["Send Infected File Notification"]
-  </MudButton>
-  <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="TestExternalInviteEmail">
-    @Localizer["Send External User Invite Email"]
-  </MudButton>
+  @foreach (var notificationTest in NotificationTests)
+  {
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SendTestNotification(notificationTest.Send))">
+      @Localizer[notificationTest.Label]
+    </MudButton>
+  }
   <MudDivider />
 
   @*title*@
@@ -242,65 +215,34 @@
     return valueHtml;
   }
 
-  private async Task TestAccountCreatedNotification()
-  {
-    await _gcNotifyService.SendAccountCreatedNotification(await _userInformationService.GetUserEmail());
-  }
+  private IReadOnlyList<NotificationTest> NotificationTests =>
+  [
+    new("Send Account Created Notification", email => _gcNotifyService.SendAccountCreatedNotification(email)),
+    new("Send Account Deletion Notice Notification", email => _gcNotifyService.SendAccountDeletionNoticeNotification(email, "25", "5")),
+    new("Send Account Locking Notice Notification", email => _gcNotifyService.SendAccountLockingNoticeNotification(email, "25", "5")),
+    new("Send Workspace Cost Notification", email => _gcNotifyService.SendWorkspaceCostNotification(email, "90", "TEST-EMAIL")),
+    new("Send DataHub Error Notification", email => _gcNotifyService.SendDataHubErrorNotification("This is a test error", email)),
+    new("Send Datahub Resource Deleted Notification", email => _gcNotifyService.SendDatahubResourceDeletedNotification(email, "Storage", "Stockage", "TEST-EMAIL")),
+    new("Send Welcome Package Notification", email => _gcNotifyService.SendWelcomePackageNotification(email)),
+    new("Send Workspace Inactive Notification", email => _gcNotifyService.SendWorkspaceInactiveNotification(email, "30")),
+    new("Send Bug Report Notification", email => _gcNotifyService.SendBugReportNotification("1337", "Test Bug Report", "This is a test bug report email message", email)),
+    new("Send Infected File Notification", email => _gcNotifyService.SendInfectedFileNotification(email, "test_notice.txt", "TEST NOTICE", "1900-01-01")),
+    new("Send External User Invite Email", email => _gcNotifyService.SendExternalUserInviteNotification(
+      email,
+      "external-user-name-test",
+      "workspace-name-test",
+      "inviter-test",
+      "https://dev.fsdh-dhsf.science.cloud-nuage.canada.ca/?locale=en",
+      "https://dev.fsdh-dhsf.science.cloud-nuage.canada.ca/?locale=fr")),
+    new("Send External User Invite Expired Notification", email => _gcNotifyService.SendExternalUserInviteExpiredNotification(email, "Test User", "TEST-EMAIL")),
+    new("Send User Account Expiring Notification", email => _gcNotifyService.SendUserAccountExpiringNotification(email, "Test User", "TEST-EMAIL", "2099-01-01")),
+    new("Send User Removed From Workspace Notification", email => _gcNotifyService.SendUserRemovedFromWorkspaceNotification(email, "Test User", "TEST-EMAIL"))
+  ];
 
-  private async Task TestAccountDeletionNoticeNotification()
-  {
-    await _gcNotifyService.SendAccountDeletionNoticeNotification(await _userInformationService.GetUserEmail(), "25", "5");
-  }
-
-  private async Task TestAccountLockingNoticeNotification()
-  {
-    await _gcNotifyService.SendAccountLockingNoticeNotification(await _userInformationService.GetUserEmail(), "25", "5");
-  }
-
-  private async Task TestWorkspaceCostNotification()
-  {
-    await _gcNotifyService.SendWorkspaceCostNotification(await _userInformationService.GetUserEmail(), "90", "TEST-EMAIL");
-  }
-
-  private async Task TestDataHubErrorNotification()
-  {
-    await _gcNotifyService.SendDataHubErrorNotification("This is a test error", await
-_userInformationService.GetUserEmail());
-  }
-
-  private async Task TestDatahubResourceDeletedNotification()
-  {
-    await _gcNotifyService.SendDatahubResourceDeletedNotification(await _userInformationService.GetUserEmail(), "Storage",
-"Stockage", "TEST-EMAIL");
-  }
-
-  private async Task TestDatahubWelcomeNotification()
-  {
-    await _gcNotifyService.SendWelcomePackageNotification(await _userInformationService.GetUserEmail());
-  }
-
-  private async Task TestWorkspaceInactiveNotification()
-  {
-    await _gcNotifyService.SendWorkspaceInactiveNotification(await _userInformationService.GetUserEmail(), "30");
-  }
-
-  private async Task TestBugReportNotification()
-  {
-    await _gcNotifyService.SendBugReportNotification("1337", "Test Bug Report", "This is a test bug report email message",
-await _userInformationService.GetUserEmail());
-  }
-
-  private async Task TestInfectedFileNotification()
-  {
-    await _gcNotifyService.SendInfectedFileNotification(await _userInformationService.GetUserEmail(), "test_notice.txt",
-"TEST NOTICE", "1900-01-01");
-  }
-
-  private async Task TestExternalInviteEmail()
+  private async Task SendTestNotification(Func<string, Task> sendNotification)
   {
     var email = await _userInformationService.GetUserEmail();
-    await _gcNotifyService.SendExternalUserInviteNotification(email, "external-user-name-test", "workspace-name-test",
-        "inviter-test", "https://dev.fsdh-dhsf.science.cloud-nuage.canada.ca/?locale=en","https://dev.fsdh-dhsf.science.cloud-nuage.canada.ca/?locale=fr");
+    await sendNotification(email);
   }
 
   enum RecipientType
@@ -311,5 +253,7 @@ await _userInformationService.GetUserEmail());
   }
 
   record ProjectInfo(string Acronym, string Name);
+
+  record NotificationTest(string Label, Func<string, Task> Send);
 
 }
