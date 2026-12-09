@@ -13,6 +13,25 @@ namespace Datahub.Core.Utils;
 /// </summary>
 public static class TerraformVariableExtraction
 {
+    /// <summary>Web app resource input JSON key for the container image.</summary>
+    public const string AppServiceContainerImageKey = "app_service_container_image";
+
+    /// <summary>Web app resource input JSON key for the port the container listens on.</summary>
+    public const string AppServiceContainerPortKey = "app_service_container_port";
+
+    /// <summary>Web app resource input JSON key of the Docker Compose file path that older configurations saved.</summary>
+    public const string AppServiceLegacyComposePathKey = "app_service_compose_path";
+
+    /// <summary>Web app resource input JSON keys that older Docker Compose configurations saved and that are no longer used.</summary>
+    public static readonly IReadOnlyList<string> AppServiceLegacyKeys =
+    [
+        "app_service_framework",
+        "app_service_git_repo",
+        "app_service_git_repo_visibility",
+        "app_service_git_token_secret_name",
+        AppServiceLegacyComposePathKey
+    ];
+
     private static readonly JsonSerializerOptions CaseInsensitiveSerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -105,23 +124,20 @@ public static class TerraformVariableExtraction
     /// <returns>The AppServiceConfiguration object containing the configuration info of the app service</returns>
     public static AppServiceConfiguration ExtractAppServiceConfiguration(Project_Resources2? projectResource)
     {
-        var appServiceFramework = ExtractStringVariable(
+        var appServiceContainerImage = ExtractStringVariable(
             projectResource?.InputJsonContent,
-            "app_service_framework", true)!;
-        var appServiceGitRepo = ExtractStringVariable(
-            projectResource?.InputJsonContent,
-            "app_service_git_repo", true)!;
-        var appServiceGitRepoVisibility = bool.TryParse(
+            AppServiceContainerImageKey, true) ?? string.Empty;
+        var appServiceContainerPort = int.TryParse(
             ExtractStringVariable(
                 projectResource?.InputJsonContent,
-                "app_service_git_repo_visibility"),
-            out var visibility) && visibility;
-        var appServiceGitTokenSecretName = ExtractStringVariable(
-            projectResource?.InputJsonContent,
-            "app_service_git_token_secret_name", true)!;
+                AppServiceContainerPortKey),
+            out var port) && WebAppContainer.IsValidPort(port)
+            ? port
+            : WebAppContainer.DefaultPort;
+        // Web apps configured before single containers saved a Docker Compose file path and no image.
         var appServiceComposePath = ExtractStringVariable(
             projectResource?.InputJsonContent,
-            "app_service_compose_path", true)!;
+            AppServiceLegacyComposePathKey, true);
         var appServiceId = ExtractStringVariable(
             projectResource?.JsonContent,
             "app_service_id", true)!;
@@ -130,13 +146,12 @@ public static class TerraformVariableExtraction
             "app_service_host_name", true)!;
         return new AppServiceConfiguration
         {
-            Framework = appServiceFramework,
-            GitRepo = appServiceGitRepo,
-            ComposePath = appServiceComposePath,
+            ContainerImage = appServiceContainerImage,
+            ContainerPort = appServiceContainerPort,
+            IsLegacyComposeConfiguration = string.IsNullOrWhiteSpace(appServiceContainerImage)
+                && !string.IsNullOrWhiteSpace(appServiceComposePath),
             Id = appServiceId,
-            HostName = appServiceHostName!,
-            IsGitRepoPrivate = appServiceGitRepoVisibility,
-            GitTokenSecretName = appServiceGitTokenSecretName
+            HostName = appServiceHostName!
         };
     }
 

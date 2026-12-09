@@ -307,6 +307,13 @@ public class TerraformOutputHandler(
                 ["app_service_rg"] = appServiceRg.Value
             };
 
+            // A new web app gets URL rewriting, which most apps need behind the portal proxy.
+            // Later runs keep the workspace's choice, as some apps (e.g. Python Dash) need it off.
+            if (projectResource.CreatedAt is null)
+            {
+                projectResource.Project.WebAppUrlRewritingEnabled = true;
+            }
+
             projectResource.CreatedAt ??= DateTime.UtcNow;
             projectResource.JsonContent = jsonContent.ToString();
 
