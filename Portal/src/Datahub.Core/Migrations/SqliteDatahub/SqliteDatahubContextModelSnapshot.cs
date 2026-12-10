@@ -1479,6 +1479,9 @@ namespace Datahub.Core.Migrations.SqliteDatahub
                     b.Property<int>("Project_ID")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("RoleExpiryDate")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("RoleId")
                         .HasColumnType("INTEGER");
 
@@ -2024,9 +2027,6 @@ namespace Datahub.Core.Migrations.SqliteDatahub
                     b.Property<long?>("InvitationTokenAccepted")
                         .HasColumnType("INTEGER");
 
-                    b.Property<long?>("ReactivationAccountExpiry")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("InvitedById")
                         .HasColumnType("INTEGER");
 
@@ -2038,11 +2038,17 @@ namespace Datahub.Core.Migrations.SqliteDatahub
                     b.Property<int>("Project_ID")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("ReactivationAccountExpiry")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("Request_DT")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int>("Requested_RoleId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<long?>("RoleExpiryDate")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<byte[]>("Timestamp")
                         .IsConcurrencyToken()

@@ -17,22 +17,22 @@ namespace ResourceProvisioner.SpecflowTests.Features
     
     [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Reqnroll", "3.0.0.0")]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-    public partial class ResourceDeleteFeature : object, global::Xunit.IClassFixture<ResourceDeleteFeature.FixtureData>, global::Xunit.IAsyncLifetime
+    public partial class ResourceDeleteFeature : object, Xunit.IClassFixture<ResourceDeleteFeature.FixtureData>, Xunit.IAsyncLifetime
     {
         
         private global::Reqnroll.ITestRunner testRunner;
+        
+        private Xunit.ITestOutputHelper _testOutputHelper;
         
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Resource Delete", "This is the feature that will update the terraform files to delete the workspace " +
                 "resources", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags, InitializeCucumberMessages());
         
-        private global::Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
-        
 #line 1 "ResourceDelete.feature"
 #line hidden
         
-        public ResourceDeleteFeature(ResourceDeleteFeature.FixtureData fixtureData, global::Xunit.Abstractions.ITestOutputHelper testOutputHelper)
+        public ResourceDeleteFeature(ResourceDeleteFeature.FixtureData fixtureData, Xunit.ITestOutputHelper testOutputHelper)
         {
             this._testOutputHelper = testOutputHelper;
         }
@@ -91,7 +91,7 @@ namespace ResourceProvisioner.SpecflowTests.Features
         public void ScenarioInitialize(global::Reqnroll.ScenarioInfo scenarioInfo, global::Reqnroll.RuleInfo ruleInfo)
         {
             testRunner.OnScenarioInitialize(scenarioInfo, ruleInfo);
-            testRunner.ScenarioContext.ScenarioContainer.RegisterInstanceAs<global::Xunit.Abstractions.ITestOutputHelper>(_testOutputHelper);
+            testRunner.ScenarioContext.ScenarioContainer.RegisterInstanceAs<Xunit.ITestOutputHelper>(_testOutputHelper);
         }
         
         public async global::System.Threading.Tasks.Task ScenarioStartAsync()
@@ -109,7 +109,7 @@ namespace ResourceProvisioner.SpecflowTests.Features
             return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/ResourceDelete.feature.ndjson", 11);
         }
         
-        async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
+        async System.Threading.Tasks.ValueTask Xunit.IAsyncLifetime.InitializeAsync()
         {
             try
             {
@@ -119,7 +119,7 @@ namespace ResourceProvisioner.SpecflowTests.Features
             {
                 try
                 {
-                    ((global::Xunit.IAsyncLifetime)(this)).DisposeAsync();
+                    ((Xunit.IAsyncLifetime)(this)).DisposeAsync();
                 }
                 catch (System.Exception e2)
                 {
@@ -129,12 +129,12 @@ namespace ResourceProvisioner.SpecflowTests.Features
             }
         }
         
-        async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.DisposeAsync()
+        async System.Threading.Tasks.ValueTask System.IAsyncDisposable.DisposeAsync()
         {
             await this.TestTearDownAsync();
         }
         
-        [global::Xunit.SkippableFactAttribute(DisplayName="The repository service should invoke the DeleteTemplateAsync method when a templa" +
+        [global::Xunit.FactAttribute(DisplayName="The repository service should invoke the DeleteTemplateAsync method when a templa" +
             "te is set to be deleted")]
         [global::Xunit.TraitAttribute("FeatureTitle", "Resource Delete")]
         [global::Xunit.TraitAttribute("Description", "The repository service should invoke the DeleteTemplateAsync method when a templa" +
@@ -183,7 +183,7 @@ namespace ResourceProvisioner.SpecflowTests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [global::Xunit.SkippableTheoryAttribute(DisplayName="The terraform service should delete all the files that belong to the workspace re" +
+        [global::Xunit.TheoryAttribute(DisplayName="The terraform service should delete all the files that belong to the workspace re" +
             "source")]
         [global::Xunit.TraitAttribute("FeatureTitle", "Resource Delete")]
         [global::Xunit.TraitAttribute("Description", "The terraform service should delete all the files that belong to the workspace re" +
@@ -237,7 +237,7 @@ namespace ResourceProvisioner.SpecflowTests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [global::Xunit.SkippableTheoryAttribute(DisplayName="The terraform service should write a file with the deleted template name for the " +
+        [global::Xunit.TheoryAttribute(DisplayName="The terraform service should write a file with the deleted template name for the " +
             "output status")]
         [global::Xunit.TraitAttribute("FeatureTitle", "Resource Delete")]
         [global::Xunit.TraitAttribute("Description", "The terraform service should write a file with the deleted template name for the " +
@@ -291,15 +291,15 @@ namespace ResourceProvisioner.SpecflowTests.Features
         
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Reqnroll", "3.0.0.0")]
         [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-        public class FixtureData : object, global::Xunit.IAsyncLifetime
+        public class FixtureData : object, Xunit.IAsyncLifetime
         {
             
-            async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
+            async System.Threading.Tasks.ValueTask Xunit.IAsyncLifetime.InitializeAsync()
             {
                 await ResourceDeleteFeature.FeatureSetupAsync();
             }
             
-            async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.DisposeAsync()
+            async System.Threading.Tasks.ValueTask System.IAsyncDisposable.DisposeAsync()
             {
                 await ResourceDeleteFeature.FeatureTearDownAsync();
             }
