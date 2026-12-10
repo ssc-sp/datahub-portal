@@ -40,7 +40,6 @@ $hashTable = @{
             "az_subscription_id" = $subscriptionId
             "az_tenant_id" = "$tenantId"
             "datahub_app_sp_oid" = (az keyvault secret show --name "datahubportal-client-oid" --vault-name $vaultName --query value -o tsv)
-            "azure_databricks_enterprise_oid" = (az keyvault secret show --name "datahub-databricks-sp" --vault-name $vaultName --query value -o tsv)
             "environment_classification" = "U"
             "environment_name" = "$environmentName"
             "budget_amount" = "400"
