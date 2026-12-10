@@ -94,7 +94,6 @@ public class Variables
     public string resource_prefix_alphanumeric { get; set; } = string.Empty;
     public string storage_suffix { get; set; } = "terraformbackend";
     public string datahub_app_sp_oid { get; set; } = string.Empty;
-    public string azure_databricks_enterprise_oid { get; set; } = string.Empty;
     public string log_workspace_id { get; set; } = string.Empty;
     public string aad_admin_group_oid { get; set; } = string.Empty;
 
