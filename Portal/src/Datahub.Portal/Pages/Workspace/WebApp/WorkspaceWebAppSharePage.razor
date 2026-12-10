@@ -136,7 +136,7 @@ else if (isAvailable)
 
     var appConfiguration = TerraformVariableExtraction.ExtractAppServiceConfiguration(workspace);
     _dataSensitivity = workspace.Data_Sensitivity;
-    isAvailable = workspace is not null && appConfiguration?.IsConfigured == true;
+    isAvailable = appConfiguration?.IsConfigured == true;
     if (DisclaimerAccepted == "1")
     {
       isDisclaimerAccepted = true;
