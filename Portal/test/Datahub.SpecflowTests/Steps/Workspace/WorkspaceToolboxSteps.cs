@@ -219,6 +219,15 @@ public class WorkspaceToolboxSteps(
         // Workspace does not have any resources by default
     }
 
+    [Given("the workspace is Protected B")]
+    public void GivenTheWorkspaceIsProtectedB()
+    {
+        using var dbContext = dbContextFactory.CreateDbContext();
+        var project = dbContext.Projects.First(p => p.Project_Acronym_CD == Testing.WorkspaceAcronym);
+        project.Data_Sensitivity = Datahub.Metadata.Model.ClassificationType.ProtectedB;
+        dbContext.SaveChanges();
+    }
+
     [Then(@"(.*) should be in the Catalog section")]
     public void ThenShouldBeInTheCatalogSection(string tool)
     {
@@ -1104,6 +1113,48 @@ public class WorkspaceToolboxSteps(
         var completeButton =
             workspaceToolbox!.Find($"#{WorkspaceToolboxPage.ElementId([WorkspaceToolboxPage.CompleteButtonId])}");
         completeButton.Click();
+    }
+
+    [Then("the Protected B App Service attestation should be displayed")]
+    public void ThenTheProtectedBAppServiceAttestationShouldBeDisplayed()
+    {
+        var workspaceToolbox = scenarioContext["workspaceToolbox"] as IRenderedComponent<CascadingAuthenticationState>;
+        workspaceToolbox!.Find($"#{WorkspaceToolboxPage.AppServiceAttestationId}").Should().NotBeNull();
+        workspaceToolbox.FindComponents<GcdsCheckboxes>()
+            .Should().ContainSingle(component => component.Instance.Name == "protected-b-app-service-attestation");
+    }
+
+    [Then("the Protected B App Service attestation should not be displayed")]
+    public void ThenTheProtectedBAppServiceAttestationShouldNotBeDisplayed()
+    {
+        var workspaceToolbox = scenarioContext["workspaceToolbox"] as IRenderedComponent<CascadingAuthenticationState>;
+        workspaceToolbox!.FindAll($"#{WorkspaceToolboxPage.AppServiceAttestationId}").Should().BeEmpty();
+    }
+
+    [When("the user accepts the Protected B App Service attestation")]
+    public async Task WhenTheUserAcceptsTheProtectedBAppServiceAttestation()
+    {
+        var workspaceToolbox = scenarioContext["workspaceToolbox"] as IRenderedComponent<CascadingAuthenticationState>;
+        var checkbox = workspaceToolbox!.FindComponents<GcdsCheckboxes>()
+            .Single(component => component.Instance.Name == "protected-b-app-service-attestation");
+        await workspaceToolbox.InvokeAsync(() => checkbox.Instance.ValueChanged.InvokeAsync(["attested"]));
+    }
+
+    [When("the user clears the Protected B App Service attestation")]
+    public async Task WhenTheUserClearsTheProtectedBAppServiceAttestation()
+    {
+        var workspaceToolbox = scenarioContext["workspaceToolbox"] as IRenderedComponent<CascadingAuthenticationState>;
+        var checkbox = workspaceToolbox!.FindComponents<GcdsCheckboxes>()
+            .Single(component => component.Instance.Name == "protected-b-app-service-attestation");
+        await workspaceToolbox.InvokeAsync(() => checkbox.Instance.ValueChanged.InvokeAsync([]));
+    }
+
+    [Then(@"the Complete button should be (.*)")]
+    public void ThenTheCompleteButtonShouldBe(string state)
+    {
+        var workspaceToolbox = scenarioContext["workspaceToolbox"] as IRenderedComponent<CascadingAuthenticationState>;
+        var completeButton = workspaceToolbox!.Find($"#{WorkspaceToolboxPage.CompleteButtonId}");
+        completeButton.HasAttribute("disabled").Should().Be(state == "disabled");
     }
 
     [Then(@"the user should see the request submission steps")]
