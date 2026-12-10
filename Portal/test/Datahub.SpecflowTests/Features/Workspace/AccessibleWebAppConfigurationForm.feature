@@ -41,6 +41,35 @@ The web app configuration should be part of the page and use GC Design System co
         And I save the web app configuration
         Then the web app configuration "nginx:1.27" on port 3838 is submitted
 
+    Scenario: A private image needs registry credentials
+        Given the web app configuration form is empty
+        When I enter the web app container image "ghcr.io/my-org/private-app:latest"
+        And I mark the web app image as private
+        And I save the web app configuration
+        Then the web app configuration is not submitted
+        And the web app registry credentials are required
+
+    Scenario: A private image is submitted with its registry credentials
+        Given the web app configuration form is empty
+        When I enter the web app container image "ghcr.io/my-org/private-app:latest"
+        And I mark the web app image as private
+        And I enter the web app registry username " my-user " and password " my-token "
+        And I advance to the web app configuration review
+        Then the web app configuration review masks the registry credentials
+        When I save the web app configuration
+        Then the private web app configuration is submitted with username "my-user" and password "my-token"
+
+    Scenario: A private image keeps its saved credentials when they are left blank
+        Given the web app configuration form has an existing private image configuration
+        When I save the web app configuration
+        Then the private web app configuration is submitted without new registry credentials
+
+    Scenario: A private image can be made public
+        Given the web app configuration form has an existing private image configuration
+        When I mark the web app image as public
+        And I save the web app configuration
+        Then the web app configuration is submitted as a public image
+
     Scenario: Cancelling does not change the configuration
         Given the web app configuration form has an existing configuration
         When I edit and cancel the web app configuration

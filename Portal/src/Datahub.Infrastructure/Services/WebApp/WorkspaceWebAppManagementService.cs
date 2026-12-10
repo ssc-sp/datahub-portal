@@ -231,15 +231,7 @@ namespace Datahub.Infrastructure.Services.WebApp
 
                 foreach (var key in envVarKeys)
                 {
-                    if (appSettings.Properties.ContainsKey(key))
-                    {
-                        appSettings.Properties[key] = BuildSecretReference(keyVaultName, key);
-                    }
-                    else
-                    {
-                        var secretReference = BuildSecretReference(keyVaultName, key);
-                        appSettings.Properties.Add(key, secretReference);
-                    }
+                    appSettings.Properties[key] = BuildEnvironmentVariableReference(keyVaultName, key);
                 }
 
                 await webAppResource.UpdateApplicationSettingsAsync(appSettings);
@@ -314,9 +306,71 @@ namespace Datahub.Infrastructure.Services.WebApp
 
             var projectResource = await GetResource(context, workspaceAcronym);
             var inputJson = JsonSerializer.Deserialize<Dictionary<string, string>>(projectResource.InputJsonContent);
-            projectResource.InputJsonContent = JsonSerializer.Serialize(ApplyContainerConfiguration(inputJson, config));
+            inputJson = ApplyContainerConfiguration(inputJson, config);
+
+            if (config.IsPrivateImage)
+            {
+                await StoreRegistryCredentials(workspaceAcronym, config);
+            }
+
+            projectResource.InputJsonContent = JsonSerializer.Serialize(ApplyRegistryCredentialKeys(inputJson, config.IsPrivateImage));
 
             await context.SaveChangesAsync();
+        }
+
+        /// <summary>
+        /// Saves new private registry credentials as workspace environment variables in the workspace Key Vault,
+        /// where the environment variables table also reads and updates them. An empty value keeps the saved one.
+        /// </summary>
+        private async Task StoreRegistryCredentials(string workspaceAcronym, AppServiceConfiguration config)
+        {
+            var credentials = new Dictionary<string, string?>
+            {
+                [WebAppContainer.RegistryUsernameAppSetting] = config.RegistryUsername?.Trim(),
+                [WebAppContainer.RegistryPasswordAppSetting] = config.RegistryPassword?.Trim()
+            };
+
+            foreach (var (key, value) in credentials)
+            {
+                if (!string.IsNullOrEmpty(value))
+                {
+                    await _keyVaultUserService.StoreOrUpdateSecret(workspaceAcronym,
+                        TerraformVariableExtraction.ToEnvironmentVariableSecretName(key), value);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adds the private registry credentials to the web app's environment variable keys for a private image,
+        /// or removes them for a public one.
+        /// </summary>
+        internal static Dictionary<string, string> ApplyRegistryCredentialKeys(Dictionary<string, string> inputJson, bool isPrivateImage)
+        {
+            var keys = inputJson.TryGetValue(TerraformVariableExtraction.EnvironmentVariableKeysKey, out var keysJson)
+                        && !string.IsNullOrWhiteSpace(keysJson)
+                ? JsonSerializer.Deserialize<List<string>>(keysJson) ?? []
+                : [];
+
+            var changed = false;
+            foreach (var key in WebAppContainer.RegistryCredentialAppSettings)
+            {
+                if (isPrivateImage && !keys.Contains(key))
+                {
+                    keys.Add(key);
+                    changed = true;
+                }
+                else if (!isPrivateImage)
+                {
+                    changed |= keys.Remove(key);
+                }
+            }
+
+            if (changed)
+            {
+                inputJson[TerraformVariableExtraction.EnvironmentVariableKeysKey] = JsonSerializer.Serialize(keys);
+            }
+
+            return inputJson;
         }
 
         /// <summary>
@@ -370,6 +424,16 @@ namespace Datahub.Infrastructure.Services.WebApp
             appSettings.Properties[WebAppContainer.PortAppSetting] =
                 configuration.ContainerPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
             appSettings.Properties[WebAppContainer.RegistryUrlAppSetting] = WebAppContainer.GetRegistryUrl(image);
+            if (!configuration.IsPrivateImage)
+            {
+                // A public image is pulled without credentials. For a private image, the restart below sets them
+                // as references to the workspace environment variables.
+                foreach (var key in WebAppContainer.RegistryCredentialAppSettings)
+                {
+                    appSettings.Properties[key] = string.Empty;
+                }
+            }
+
             await webAppResource.UpdateApplicationSettingsAsync(appSettings);
 
             _logger.LogInformation("Web app {WebAppId} of workspace {WorkspaceAcronym} set to run {Image} on port {Port}",
@@ -399,10 +463,12 @@ namespace Datahub.Infrastructure.Services.WebApp
             return response.Value;
         }
 
-        private static string BuildSecretReference(string keyVaultName, string secretName)
-        {
-            return $"@Microsoft.KeyVault(VaultName={keyVaultName};SecretName={secretName})";
-        }
+        /// <summary>
+        /// Returns the Key Vault reference for a web app environment variable. The secret is stored under
+        /// the Key Vault form of the key (<c>MY_KEY</c> is stored as <c>my-key</c>), as the environment variables table saves it.
+        /// </summary>
+        internal static string BuildEnvironmentVariableReference(string keyVaultName, string environmentVariableKey) =>
+            $"@Microsoft.KeyVault(VaultName={keyVaultName};SecretName={TerraformVariableExtraction.ToEnvironmentVariableSecretName(environmentVariableKey)})";
 
         public async Task<Project_Resources2> GetResource(DatahubProjectDBContext context, string workspaceAcronym)
         {

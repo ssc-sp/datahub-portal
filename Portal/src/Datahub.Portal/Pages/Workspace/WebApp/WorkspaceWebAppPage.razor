@@ -191,7 +191,7 @@
     @if (_resource is not null && _isConfigured)
     {
         <EnvironmentVariablesTable resource="@_resource" projectAcronym="@WorkspaceAcronym" isEditable="true"
-                                   @ref="@_envVarTable"/>
+                                    @key="@_envVarTableVersion" @ref="@_envVarTable"/>
     }
     @if (_isConfigured)
     {
@@ -236,7 +236,8 @@
         <GcdsText>
             <ul class="ml-4">
                 <li style="display: list-item; list-style-type: circle">@Localizer["Your web application runs as one container, from one image. Docker Compose files are not supported."]</li>
-                <li style="display: list-item; list-style-type: circle">@Localizer["Build your application into a container image and publish it to a public registry, for example GitHub Container Registry (ghcr.io) or Docker Hub. A GitHub Actions workflow can build and publish the image for you on every push."]</li>
+                <li style="display: list-item; list-style-type: circle">@Localizer["Build your application into a container image and publish it to a container registry, for example GitHub Container Registry (ghcr.io) or Docker Hub. A GitHub Actions workflow can build and publish the image for you on every push."]</li>
+                <li style="display: list-item; list-style-type: circle">@Localizer["For an image in a private registry, enter the registry username and password or access token when you configure the web application. They are stored as environment variables, where you can update them later."]</li>
                 <li style="display: list-item; list-style-type: circle">@Localizer["Enter the port your application listens on inside the container. The default is 80."]</li>
                 <li style="display: list-item; list-style-type: circle">@Localizer["Set environment variables in the environment variables table on this page, not in the image."]</li>
                 <li style="display: list-item; list-style-type: circle">@Localizer["Your workspace storage is mounted in the container at /datahub-blob and /datahub-fs."]</li>
@@ -275,6 +276,8 @@
     private AppServiceConfiguration _appConfiguration;
     private Project_Resources2 _resource;
     private EnvironmentVariablesTable _envVarTable;
+    // Changed after a configuration is saved so the table reloads the registry credentials it may have added.
+    private int _envVarTableVersion;
 
     private bool _isUrlRewritingEnabled;
     private WorkspaceWebAppInfoTable _webappInfoTable;
@@ -521,6 +524,8 @@
             _snackbar.Add(Localizer["Web application configuration failed"], Severity.Error);
         }
 
+        _resource = await _webAppMgmtService.GetResource(WorkspaceAcronym);
+        _envVarTableVersion++;
         await HydrateValues();
         _webAppState = await _webAppMgmtService.GetState(_webAppId);
         StateHasChanged();

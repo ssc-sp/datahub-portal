@@ -29,12 +29,12 @@
         else if (_currentStep == ContainerStep)
         {
             <GcdsText>
-                @Localizer["Your web application runs as a single container. Build your application into a container image and publish it to a public container registry, then enter the image and the port your application listens on."]
+                @Localizer["Your web application runs as a single container. Build your application into a container image and publish it to a container registry, then enter the image and the port your application listens on."]
             </GcdsText>
             <GcdsInput Id="web-app-container-image"
                         Name="web-app-container-image"
                         Label="@Localizer["Container image"]"
-                        Hint="@Localizer["A public image, including the registry for images that are not on Docker Hub, e.g. ghcr.io/my-org/my-app:latest"]"
+                        Hint="@Localizer["Include the registry for images that are not on Docker Hub, e.g. ghcr.io/my-org/my-app:latest"]"
                         Placeholder="ghcr.io/my-org/my-app:latest"
                         Required
                         ErrorMessage="@_containerImageError"
@@ -50,6 +50,40 @@
                         ErrorMessage="@_containerPortError"
                         Disabled="@_isSubmitting"
                         @bind-Value="ContainerPort" />
+
+            <GcdsCheckboxes Name="web-app-private-image"
+                            Legend="@Localizer["Image access"]"
+                            Options="@PrivateImageOptions"
+                            Value="@PrivateImageValue"
+                            ValueChanged="HandlePrivateImageChanged"
+                            ValueExpression="@(() => PrivateImageValue)" />
+
+            @if (_isPrivateImage)
+            {
+                <GcdsInput Id="web-app-registry-username"
+                            Name="web-app-registry-username"
+                            Label="@Localizer["Registry username"]"
+                            Hint="@RegistryCredentialHint(Localizer["The username for your private registry, such as GitHub, Azure Container Registry or Quay."])"
+                            Type="GcdsInputType.Password"
+                            Required="@(!Configuration.IsPrivateImage)"
+                            ErrorMessage="@_registryUsernameError"
+                            Disabled="@_isSubmitting"
+                            @bind-Value="RegistryUsername" />
+
+                <GcdsInput Id="web-app-registry-password"
+                            Name="web-app-registry-password"
+                            Label="@Localizer["Registry password or access token"]"
+                            Hint="@RegistryCredentialHint(Localizer["A password or access token that can pull the image. Read-only access is enough."])"
+                            Type="GcdsInputType.Password"
+                            Required="@(!Configuration.IsPrivateImage)"
+                            ErrorMessage="@_registryPasswordError"
+                            Disabled="@_isSubmitting"
+                            @bind-Value="RegistryPassword" />
+
+                <GcdsText>
+                    @Localizer["The credentials are stored in your workspace Key Vault as the environment variables {0} and {1}. You can update them later in the environment variables table on this page, then restart your web application.", WebAppContainer.RegistryUsernameAppSetting, WebAppContainer.RegistryPasswordAppSetting]
+                </GcdsText>
+            }
         }
         else
         {
@@ -60,6 +94,12 @@
                 <ul>
                     <li><strong>@Localizer["Container image"]:</strong> @_containerImage</li>
                     <li><strong>@Localizer["Container port"]:</strong> @_containerPort</li>
+                    <li><strong>@Localizer["Private registry"]:</strong> @Localizer[_isPrivateImage ? "Yes" : "No"]</li>
+                    @if (_isPrivateImage)
+                    {
+                        <li><strong>@Localizer["Registry username"]:</strong> @ReviewCredential(_registryUsername)</li>
+                        <li><strong>@Localizer["Registry password or access token"]:</strong> @ReviewCredential(_registryPassword)</li>
+                    }
                 </ul>
             </GcdsText>
             <GcdsText>
@@ -130,6 +170,56 @@
     private bool _focusStepHeading;
     private string? _containerImageError;
     private string? _containerPortError;
+    private bool _isPrivateImage;
+    private string? _registryUsername;
+    private string? _registryPassword;
+    private string? _registryUsernameError;
+    private string? _registryPasswordError;
+
+    // Same limit as the environment variables table, where the credentials can be updated later.
+    private const int MaxRegistryCredentialLength = 200;
+    private const string PrivateImageOptionValue = "private";
+
+    private IReadOnlyCollection<GcdsCheckboxOption> PrivateImageOptions =>
+        [new("web-app-private-image-option", Localizer["The image is in a private registry"], PrivateImageOptionValue)];
+
+    private string[] PrivateImageValue => _isPrivateImage ? [PrivateImageOptionValue] : [];
+
+    private void HandlePrivateImageChanged(string[]? values)
+    {
+        _isPrivateImage = values?.Contains(PrivateImageOptionValue) == true;
+        _registryUsernameError = null;
+        _registryPasswordError = null;
+    }
+
+    private string? RegistryUsername
+    {
+        get => _registryUsername;
+        set
+        {
+            _registryUsername = value;
+            _registryUsernameError = null;
+        }
+    }
+
+    private string? RegistryPassword
+    {
+        get => _registryPassword;
+        set
+        {
+            _registryPassword = value;
+            _registryPasswordError = null;
+        }
+    }
+
+    // A web app that already uses a private image has saved credentials: an empty field keeps the saved value.
+    private string RegistryCredentialHint(string hint) => Configuration.IsPrivateImage
+        ? $"{hint} {Localizer["Leave blank to keep the current value."]}"
+        : hint;
+
+    private string ReviewCredential(string? value) => string.IsNullOrWhiteSpace(value)
+        ? Localizer["Unchanged"]
+        : "********";
 
     private string Language => _cultureService.IsFrench
         ? ICultureService.CanadaFrench
@@ -169,6 +259,7 @@
                 ? Configuration.ContainerPort
                 : WebAppContainer.DefaultPort)
             .ToString(CultureInfo.InvariantCulture);
+        _isPrivateImage = Configuration.IsPrivateImage;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -201,7 +292,29 @@
             ? null
             : Localizer["Enter a port number between {0} and {1}", WebAppContainer.MinPort, WebAppContainer.MaxPort];
 
-        return _containerImageError is null && _containerPortError is null;
+        _registryUsernameError = ValidateRegistryCredential(_registryUsername, Localizer["Registry username is required"]);
+        _registryPasswordError = ValidateRegistryCredential(_registryPassword, Localizer["Registry password or access token is required"]);
+
+        return _containerImageError is null && _containerPortError is null
+            && _registryUsernameError is null && _registryPasswordError is null;
+    }
+
+    private string? ValidateRegistryCredential(string? value, string requiredMessage)
+    {
+        if (!_isPrivateImage)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            // Saved credentials are kept when the field is left blank.
+            return Configuration.IsPrivateImage ? null : requiredMessage;
+        }
+
+        return value.Trim().Length > MaxRegistryCredentialLength
+            ? Localizer["Enter at most {0} characters", MaxRegistryCredentialLength]
+            : null;
     }
 
     private bool TryParsePort(out int port) =>
@@ -255,6 +368,9 @@
             configuration.ContainerImage = _containerImage!.Trim();
             configuration.ContainerPort = port;
             configuration.IsLegacyComposeConfiguration = false;
+            configuration.IsPrivateImage = _isPrivateImage;
+            configuration.RegistryUsername = _isPrivateImage ? _registryUsername?.Trim() : null;
+            configuration.RegistryPassword = _isPrivateImage ? _registryPassword?.Trim() : null;
 
             await OnSubmit.InvokeAsync(configuration);
         }
