@@ -206,6 +206,40 @@ public sealed class UserProjectsGcdsComponentsSteps(ScenarioContext scenarioCont
         GetCheckboxes("workspace-role-filters").Instance.Value.Should().BeEmpty();
     }
 
+    [Given("a user projects list contains an expired workspace role")]
+    public void GivenAUserProjectsListContainsAnExpiredWorkspaceRole()
+    {
+        var user = new PortalUser
+        {
+            Id = 2,
+            Email = "expired@example.gc.ca",
+            DisplayName = "Expired Workspace User",
+            EntraUser = new() { GraphGuid = Guid.NewGuid().ToString(), PortalUser = null! }
+        };
+
+        var options = new DbContextOptionsBuilder<DatahubProjectDBContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        var factory = new SpecFlowDbContextFactory(options);
+
+        using var context = factory.CreateDbContext();
+        var guestRole = CopyRole(Project_Role.RoleNames.Guest);
+        var workspace = CreateWorkspace(3, "EXPIRED", "Expired workspace");
+
+        context.Project_Roles.Add(guestRole);
+        context.PortalUsers.Add(user);
+        context.Projects.Add(workspace);
+        context.UserRolesLinks.Add(CreateExpiredUserRole(1, user, workspace, guestRole));
+        context.SaveChanges();
+
+        scenarioContext[UserContextKey] = user;
+        Services.AddSingleton<IDbContextFactory<DatahubProjectDBContext>>(factory);
+    }
+
+    [Then("expired workspaces are not displayed")]
+    public void ThenExpiredWorkspacesAreNotDisplayed() =>
+        GetComponent().WaitForAssertion(() => GetComponent().FindAll("ul > li").Should().BeEmpty());
+
     private void AddRequiredServices()
     {
         Services.AddMudServices();
@@ -290,5 +324,21 @@ public sealed class UserProjectsGcdsComponentsSteps(ScenarioContext scenarioCont
         Project_ID = workspace.Project_ID,
         Role = role,
         RoleId = role.Id
+    };
+
+    private static UserRoleLinks CreateExpiredUserRole(
+        int id,
+        PortalUser user,
+        Datahub_Project workspace,
+        Project_Role role) => new()
+    {
+        ProjectUser_ID = id,
+        PortalUser = user,
+        PortalUserId = user.Id,
+        Project = workspace,
+        Project_ID = workspace.Project_ID,
+        Role = role,
+        RoleId = role.Id,
+        RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(-1)
     };
 }
