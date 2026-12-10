@@ -12,6 +12,7 @@
 @inject IUserInformationService _userInformationService
 @inject IDbContextFactory<DatahubProjectDBContext> _dbFactory
 @inject ILogger<ManageExternalUserDialog> _logger
+@inject IExternalUserInvitationService _externalUserInvitationService
 
 <MudDialog Style="min-width: 40vw; max-width: 75vw;">
     <DialogContent>
@@ -51,8 +52,8 @@
                 <MudSelectItem Value="8">@Localizer["Storage"]</MudSelectItem>
                 <MudSelectItem Value="9">@Localizer["Web App and Storage"]</MudSelectItem>
             </MudSelect>
-            <MudDatePicker Label="Account Expiry"
-                            @bind-Date="accountExpiry"
+            <MudDatePicker Label="@Localizer["Role Expiry"]"
+                            @bind-Date="roleExpiry"
                             Required="true"
                             Disabled="_isDeactivated"
                             ShowToolbar="false" />
@@ -96,7 +97,7 @@
     private string email = string.Empty;
     private string organization = string.Empty;
     private int role = 0;
-    private DateTime? accountExpiry = DateTime.Today;
+    private DateTime? roleExpiry = DateTime.Today;
 
 
     private void Cancel() => MudDialog.Cancel();
@@ -110,7 +111,7 @@
         if (SelectedExternalUser.PortalUser.ExternalUser != null)
         {
             organization = SelectedExternalUser.PortalUser.ExternalUser.Organization;
-            accountExpiry = SelectedExternalUser.PortalUser.ExternalUser.UserExpiryDate.DateTime;
+            roleExpiry = SelectedExternalUser.RoleExpiryDate?.UtcDateTime;
             role = SelectedExternalUser.RoleId ?? 0;
         }
         else
@@ -123,27 +124,34 @@
     {
         await using var context = await _dbFactory.CreateDbContextAsync();
 
-        var userRoleLinks = context.UserRolesLinks.Where(p => p.ProjectUser_ID == SelectedExternalUser.ProjectUser_ID).Include(u=>u.PortalUser).ThenInclude(u=>u.ExternalUser).ToList();
+        var userRoleLink = await context.UserRolesLinks
+            .Include(link => link.PortalUser)
+            .ThenInclude(portalUser => portalUser.ExternalUser)
+            .SingleAsync(link =>
+                link.Project_ID == SelectedExternalUser.Project_ID &&
+                link.PortalUserId == SelectedExternalUser.PortalUserId);
 
-        foreach (var userRoleLink in userRoleLinks)
+        userRoleLink.PortalUser.DisplayName = name;
+
+        if (userRoleLink.PortalUser.ExternalUser != null)
         {
-            userRoleLink.PortalUser.DisplayName = name;
-
-            if (userRoleLink.PortalUser.ExternalUser != null)
-            {
-                userRoleLink.PortalUser.ExternalUser.Organization = organization;
-                userRoleLink.PortalUser.ExternalUser.UserExpiryDate = (accountExpiry.HasValue ? DateTime.SpecifyKind(accountExpiry.Value, DateTimeKind.Utc) : userRoleLink.PortalUser.ExternalUser.UserExpiryDate);
-                userRoleLink.RoleId = role;
-            }
-            else
-            {
-                _logger.LogError($"Unable to update org or expiry date for ProjectUser_ID: {userRoleLink.ProjectUser_ID}. ExternalUser was not defined in PortalUser.");
-            }
-
-            context.Update(userRoleLink);
+            userRoleLink.PortalUser.ExternalUser.Organization = organization;
+            userRoleLink.RoleId = role;
+            userRoleLink.RoleExpiryDate = roleExpiry.HasValue
+                ? new DateTimeOffset(DateTime.SpecifyKind(roleExpiry.Value.Date, DateTimeKind.Utc))
+                : null;
+        }
+        else
+        {
+            _logger.LogError("Unable to update user because ExternalUser was not defined for PortalUserId: {PortalUserId}",
+                userRoleLink.PortalUserId);
         }
 
+        context.Update(userRoleLink);
+
         await context.SaveChangesAsync();
+        await _externalUserInvitationService.RecalculateExternalUserExpiryAsync(
+            SelectedExternalUser.PortalUser.ExternalUser.Id);
         UpdateProject();
     }
 

@@ -6,8 +6,8 @@
 <MudDialog Style="min-width: 40vw; max-width: 75vw;">
     <DialogContent>
         <MudStack>
-            <MudText>@Localizer["Select a new account expiry date."]</MudText>
-            <MudDatePicker Label="@Localizer["Account Expiry"]"
+            <MudText>@Localizer["Select a new role expiry date."]</MudText>
+            <MudDatePicker Label="@Localizer["Role Expiry"]"
                            @bind-Date="_newExpiryDate"
                            Required="true"
                            ShowToolbar="false"
@@ -52,7 +52,7 @@
     {
         if (_newExpiryDate is null)
         {
-            _snackbar.Add(Localizer["Account expiry date is required"], Severity.Error);
+            _snackbar.Add(Localizer["Role expiry date is required"], Severity.Error);
             return;
         }
 

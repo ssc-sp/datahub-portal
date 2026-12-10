@@ -231,13 +231,16 @@ public class ServiceAuthManager : IServiceAuthManager
         await using var ctx = await dbFactory.CreateDbContextAsync();
 
         var entraUsersRoles = await ctx.UserRolesLinks
-        .AsNoTracking()
-             .Include(a => a.Project)
-      .Include(a => a.PortalUser)
-        .ThenInclude(p => p.EntraUser)
-        .Include(a => a.Role)
-      .Where(u => u.PortalUser != null && u.PortalUser.EntraUser != null)
-             .ToListAsync();
+            .AsNoTracking()
+            .Include(a => a.Project)
+            .Include(a => a.PortalUser)
+            .ThenInclude(p => p.EntraUser)
+            .Include(a => a.Role)
+            .Where(u => u.PortalUser != null
+                && u.PortalUser.EntraUser != null
+                && u.RoleId != (int)Project_Role.RoleNames.Removed
+                && (!u.RoleExpiryDate.HasValue || u.RoleExpiryDate > DateTimeOffset.UtcNow))
+            .ToListAsync();
 
         var newUsersAuthorization = entraUsersRoles
      .GroupBy(u => u.PortalUser!.EntraUser!.GraphGuid)
@@ -268,7 +271,9 @@ public class ServiceAuthManager : IServiceAuthManager
             .Include(link => link.Project)
             .Where(link => link.PortalUser != null
                 && link.PortalUser.EntraUser != null
-                && link.PortalUser.EntraUser.GraphGuid == userGraphId)
+                && link.PortalUser.EntraUser.GraphGuid == userGraphId
+                && link.RoleId != (int)Project_Role.RoleNames.Removed
+                && (!link.RoleExpiryDate.HasValue || link.RoleExpiryDate > DateTimeOffset.UtcNow))
             .ToListAsync();
         return links.Select(link => (link.Role!, link.Project!)).ToImmutableList();
     }
@@ -321,7 +326,9 @@ public class ServiceAuthManager : IServiceAuthManager
                 && u.PortalUser.ExternalUser != null
                 && !string.IsNullOrEmpty(u.PortalUser.ExternalUser.ExternalSubject)
                 && u.PortalUser.ExternalUser.UserDeactivatedAt == null
-                && u.PortalUser.ExternalUser.UserExpiryDate > DateTimeOffset.UtcNow)
+                && u.PortalUser.ExternalUser.UserExpiryDate > DateTimeOffset.UtcNow
+                && u.RoleId != (int)Project_Role.RoleNames.Removed
+                && (!u.RoleExpiryDate.HasValue || u.RoleExpiryDate > DateTimeOffset.UtcNow))
             .ToListAsync();
 
         var newExternalAuthorization = externalUserRoles
@@ -356,8 +363,10 @@ public class ServiceAuthManager : IServiceAuthManager
                 && link.PortalUser.ExternalUser.ExternalSubject == externalId
                 && link.PortalUser.ExternalUser.UserDeactivatedAt == null
                 && link.PortalUser.ExternalUser.UserExpiryDate > DateTimeOffset.UtcNow
+                && link.RoleId != (int)Project_Role.RoleNames.Removed
+                && (!link.RoleExpiryDate.HasValue || link.RoleExpiryDate > DateTimeOffset.UtcNow)
                 && link.Role != null
-                && link.Role.IsExternalRole)
+)
             .ToListAsync();
         return links.Select(link => (link.Role!, link.Project!)).ToImmutableList();
     }

@@ -20,6 +20,7 @@ public interface IExternalUserInvitationService
     /// <param name="inviter">The user creating the invitation. Must be a valid user ID.</param>
     /// <param name="GetCodeAcceptancePageUrl">Function that generates the acceptance link with proper domain and localized url</param>
     /// <param name="invitationExpiry">The optional expiration date and time for the invitation. If null, the invitation does not expire.</param>
+    /// <param name="roleExpiry">The optional expiration date and time for the role. If null, the role does not expire.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests. Allows the operation to be cancelled.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the created workspace invitation.</returns>
     Task<WorkspaceInvitation> CreateInvitationAsync(
@@ -31,6 +32,14 @@ public interface IExternalUserInvitationService
         PortalUser inviter,
         Func<WorkspaceInvitation, (string enURL, string frURL)> GetCodeAcceptancePageUrl,
         DateTimeOffset? invitationExpiry = null,
+        DateTimeOffset? roleExpiry = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Recalculates an external user's overall expiry from active workspace role links.
+    /// </summary>
+    Task RecalculateExternalUserExpiryAsync(
+        int externalUserId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -42,7 +51,7 @@ public interface IExternalUserInvitationService
         string invitedEmail,
         string invitationRationale,
         int projectRoleId,
-        DateTimeOffset accountExpiry,
+        DateTimeOffset roleExpiry,
         PortalUser inviter,
         Func<WorkspaceInvitation, (string enURL, string frURL)> GetCodeAcceptancePageUrl,
         CancellationToken cancellationToken = default);

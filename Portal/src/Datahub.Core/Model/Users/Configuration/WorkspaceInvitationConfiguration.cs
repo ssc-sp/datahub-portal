@@ -43,6 +43,9 @@ namespace Datahub.Core.Model.Users.Configuration
                     v => v)
                 .HasColumnType("datetimeoffset");
 
+            builder.Property(i => i.RoleExpiryDate)
+                .HasColumnType("datetimeoffset");
+
             // Relationships
             builder.HasOne(i => i.Project)
                 .WithMany() // avoid relying on a project-side navigation
