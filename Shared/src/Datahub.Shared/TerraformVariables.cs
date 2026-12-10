@@ -65,7 +65,6 @@ public static class TerraformVariables
     public const string ProjectAcronym = "project_cd";
     public const string BudgetAmount = "budget_amount";
     public const string StorageSizeLimitInTb = "storage_size_limit_tb";
-    public const string AzureDatabricksEnterpriseOid = "azure_databricks_enterprise_oid";
     public const string AzureDatabricksMLCluster = "enable_ml_cluster";
     public const string AzureDatabricksGPUCluster = "enable_ml_gpu_cluster";
     public const string AzureDatabricksMLClusterSKU = "ml_compute";
