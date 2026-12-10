@@ -77,6 +77,7 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
         PortalUser inviter,
         Func<WorkspaceInvitation, (string enURL, string frURL)> GetCodeAcceptancePageUrl,
         DateTimeOffset? invitationExpiry = null,
+        DateTimeOffset? roleExpiry = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectAcronym);
@@ -94,6 +95,7 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
             inviter,
             invitationExpiry,
             null,
+            roleExpiry,
             GetCodeAcceptancePageUrl,
             cancellationToken);
     }
@@ -104,7 +106,7 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
         string invitedEmail,
         string invitationRationale,
         int projectRoleId,
-        DateTimeOffset accountExpiry,
+        DateTimeOffset roleExpiry,
         PortalUser inviter,
         Func<WorkspaceInvitation, (string enURL, string frURL)> GetCodeAcceptancePageUrl,
         CancellationToken cancellationToken = default)
@@ -113,9 +115,9 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
         ArgumentException.ThrowIfNullOrWhiteSpace(invitedEmail);
         ArgumentException.ThrowIfNullOrWhiteSpace(invitationRationale);
 
-        if (accountExpiry <= DateTimeOffset.UtcNow)
+        if (roleExpiry <= DateTimeOffset.UtcNow)
         {
-            throw new InvalidOperationException("The reactivated account expiry must be in the future.");
+            throw new InvalidOperationException("The reactivated role expiry must be in the future.");
         }
 
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
@@ -148,7 +150,8 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
             projectRoleId,
             inviter,
             null,
-            accountExpiry,
+            roleExpiry,
+            roleExpiry,
             GetCodeAcceptancePageUrl,
             cancellationToken);
     }
@@ -234,6 +237,9 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
             projectRoleId,
             inviter,
             null,
+            isDeactivated
+                ? latestInvitation?.ReactivationAccountExpiry
+                : null,
             isDeactivated
                 ? latestInvitation?.ReactivationAccountExpiry
                 : null,
@@ -347,16 +353,21 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
                 Project_ID = invitation.Project.Project_ID,
                 PortalUserId = activeUser.PortalUserId,
                 RoleId = invitation.Requested_Role.Id,
+                RoleExpiryDate = invitation.RoleExpiryDate ?? invitation.ReactivationAccountExpiry,
                 Approved_DT = now.UtcDateTime
             });
         }
         else
         {
             projectUserLink.RoleId = invitation.Requested_Role.Id;
+            projectUserLink.RoleExpiryDate = invitation.RoleExpiryDate ?? invitation.ReactivationAccountExpiry;
             projectUserLink.Approved_DT ??= now.UtcDateTime;
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        await RecalculateExternalUserExpiryAsync(activeUser.Id, context, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+
         _serviceAuthManager.InvalidateWorkspaceAuthorizationCache();
 
         _logger.LogInformation(
@@ -378,6 +389,7 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
         PortalUser inviter,
         DateTimeOffset? invitationExpiry,
         DateTimeOffset? reactivationAccountExpiry,
+        DateTimeOffset? roleExpiry,
         Func<WorkspaceInvitation, (string enURL, string frURL)> GetCodeAcceptancePageUrl,
         CancellationToken cancellationToken)
     {
@@ -415,6 +427,7 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
             InvitationCode = await GenerateUniqueInvitationCodeAsync(context, cancellationToken),
             InvitationRationale_EN = invitationRationale.Trim(),
             ReactivationAccountExpiry = reactivationAccountExpiry,
+            RoleExpiryDate = roleExpiry,
             InvitedBy = inviter,
             ExternalSubjectInvited = string.IsNullOrWhiteSpace(externalUser.ExternalSubject)
                 ? null
@@ -512,5 +525,40 @@ public class ExternalUserInvitationService : IExternalUserInvitationService
     public bool CanInviteExternalUsers(Datahub_Project project)
     {
         return project.Data_Sensitivity != Datahub.Metadata.Model.ClassificationType.ProtectedB;
+    }
+
+    public async Task RecalculateExternalUserExpiryAsync(
+        int externalUserId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await RecalculateExternalUserExpiryAsync(externalUserId, context, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task RecalculateExternalUserExpiryAsync(
+        int externalUserId,
+        DatahubProjectDBContext context,
+        CancellationToken cancellationToken)
+    {
+        var externalUser = await context.ExternalUsers
+            .Include(user => user.PortalUser)
+            .FirstOrDefaultAsync(user => user.Id == externalUserId, cancellationToken);
+
+        if (externalUser is null)
+        {
+            return;
+        }
+
+        var activeRoleExpiries = await context.UserRolesLinks
+            .Where(link => link.PortalUserId == externalUser.PortalUserId)
+            .Where(link => link.RoleId != (int)Project_Role.RoleNames.Removed)
+            .Where(link => link.RoleExpiryDate != null)
+            .Select(link => link.RoleExpiryDate!.Value)
+            .ToListAsync(cancellationToken);
+
+        externalUser.UserExpiryDate = activeRoleExpiries.Count == 0
+            ? DateTimeOffset.UtcNow
+            : activeRoleExpiries.Max();
     }
 }
