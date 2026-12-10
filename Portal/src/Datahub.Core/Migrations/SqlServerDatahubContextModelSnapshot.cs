@@ -1528,6 +1528,9 @@ namespace Datahub.Core.Migrations
                     b.Property<int>("Project_ID")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("RoleExpiryDate")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int?>("RoleId")
                         .HasColumnType("int");
 
@@ -2103,9 +2106,6 @@ namespace Datahub.Core.Migrations
                     b.Property<DateTimeOffset?>("InvitationTokenAccepted")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<DateTimeOffset?>("ReactivationAccountExpiry")
-                        .HasColumnType("datetimeoffset");
-
                     b.Property<int>("InvitedById")
                         .HasColumnType("int");
 
@@ -2117,11 +2117,17 @@ namespace Datahub.Core.Migrations
                     b.Property<int>("Project_ID")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("ReactivationAccountExpiry")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("Request_DT")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int>("Requested_RoleId")
                         .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("RoleExpiryDate")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<byte[]>("Timestamp")
                         .IsConcurrencyToken()

@@ -74,3 +74,4 @@ TestResults/
 /data
 /Portal/src/Datahub.Portal/MissingTranslations-en-CA.json
 /Portal/src/Datahub.Portal/MissingTranslations-fr-CA.json
+/Portal/src/Datahub.Portal/Properties/launchSettings.json

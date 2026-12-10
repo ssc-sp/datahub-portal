@@ -79,13 +79,12 @@
                     </GcdsSelect>
                 }
 
-                <GcdsDateInput Name="external-user-account-expiry"
-                               Legend="@Localizer["Account Expiry"]"
-                               Min="@MinimumAccountExpiryValue"
-                               ErrorMessage="@AccountExpiryErrorMessage"
+                <GcdsDateInput Name="external-user-role-expiry"
+                               Legend="@Localizer["Role Expiry"]"
+                               Min="@MinimumRoleExpiryValue"
+                               ErrorMessage="@RoleExpiryErrorMessage"
                                Required
-                               Disabled="@(_existingExternalPortalUser is not null && !IsReactivation)"
-                               @bind-Value="AccountExpiryValue" />
+                               @bind-Value="RoleExpiryValue" />
         }
         else if (_page == 3)
         {
@@ -107,7 +106,7 @@
                     <li><strong>@Localizer["Email:"]</strong> @_command.Email</li>
                     <li><strong>@Localizer["Role:"]</strong> @Localizer[_command.Role!.Description]</li>
                     <li><strong>@Localizer["Organization:"]</strong> @_command.Organization</li>
-                    <li><strong>@Localizer["Account Expiry:"]</strong> @_command.AccountExpiry?.ToString("d")</li>
+                    <li><strong>@Localizer["Role Expiry:"]</strong> @_command.RoleExpiry?.ToString("d")</li>
                     <li><strong>@Localizer["Collaboration Objectives:"]</strong> @_command.CollaborationObjectives</li>
                 </ul>
             </GcdsText>
@@ -183,7 +182,7 @@
              && HasMinimumTrimmedLength(_command.LastName, 2)
              && HasMinimumTrimmedLength(_command.Organization, 2)
              && _command.Role is not null
-             && HasFutureAccountExpiry,
+             && HasFutureRoleExpiry,
         3 => !string.IsNullOrWhiteSpace(_command.CollaborationObjectives),
         _ => true
     };
@@ -200,22 +199,22 @@
         }
     }
 
-    private string? AccountExpiryValue
+    private string? RoleExpiryValue
     {
-        get => _command.AccountExpiry?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        set => _command.AccountExpiry = DateTime.TryParseExact(value, "yyyy-MM-dd",
+        get => _command.RoleExpiry?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        set => _command.RoleExpiry = DateTime.TryParseExact(value, "yyyy-MM-dd",
             System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
                 ? date
                 : null;
     }
 
-    private string MinimumAccountExpiryValue => DateTime.Today.AddDays(1)
+    private string MinimumRoleExpiryValue => DateTime.Today.AddDays(1)
         .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-    private bool HasFutureAccountExpiry => _command.AccountExpiry?.Date > DateTime.Today;
+    private bool HasFutureRoleExpiry => _command.RoleExpiry?.Date > DateTime.Today;
 
-    private string? AccountExpiryErrorMessage => _command.AccountExpiry is not null && !HasFutureAccountExpiry
-        ? Localizer["Account expiry date must be in the future"]
+    private string? RoleExpiryErrorMessage => _command.RoleExpiry is not null && !HasFutureRoleExpiry
+        ? Localizer["Role expiry date must be in the future"]
         : null;
 
     private string StepHeading => _page switch
@@ -299,7 +298,7 @@
         _command.FirstName = string.Empty;
         _command.LastName = string.Empty;
         _command.Organization = string.Empty;
-        _command.AccountExpiry = DateTime.Today.AddDays(1);
+        _command.RoleExpiry = DateTime.Today.AddDays(30);
     }
 
     private void LoadExistingExternalUserDetails(PortalUser portalUser)
@@ -309,9 +308,7 @@
         _command.FirstName = portalUser.ExternalUser!.FirstName;
         _command.LastName = portalUser.ExternalUser.LastName;
         _command.Organization = portalUser.ExternalUser.Organization;
-        _command.AccountExpiry = portalUser.ExternalUser.UserExpiryDate.Date > DateTime.Today
-            ? portalUser.ExternalUser.UserExpiryDate.UtcDateTime
-            : DateTime.Today.AddDays(1);
+        _command.RoleExpiry = DateTime.Today.AddDays(30);
     }
 
     private async Task ValidateEmailAsync()
@@ -331,7 +328,7 @@
             LoadExistingExternalUserDetails(existingPortalUser);
             _emailValidationSeverity = Severity.Info;
             _emailValidationMessage = IsReactivation
-                ? Localizer["This account is deactivated. Choose a new account expiry and send a reactivation invitation. Access will be restored after the invitation is accepted and only for this workspace."]
+                ? Localizer["This account is deactivated. Choose a new role expiry and send a reactivation invitation. Access will be restored after the invitation is accepted and only for this workspace."]
                 : Localizer["An external user with this email address already exists. Existing profile details have been loaded."];
             return;
         }
@@ -341,15 +338,15 @@
 
     internal async Task AddExternalUser()
     {
-        if (_command.AccountExpiry is null)
+        if (_command.RoleExpiry is null)
         {
-            _snackbar.Add(Localizer["Account expiry date is required"], Severity.Error);
+            _snackbar.Add(Localizer["Role expiry date is required"], Severity.Error);
             return;
         }
 
-        if (!HasFutureAccountExpiry)
+        if (!HasFutureRoleExpiry)
         {
-            _snackbar.Add(Localizer["Account expiry date must be in the future"], Severity.Error);
+            _snackbar.Add(Localizer["Role expiry date must be in the future"], Severity.Error);
             return;
         }
 
@@ -379,7 +376,7 @@
                 _command.LastName,
                 _command.Organization,
                 _command.Email,
-                new DateTimeOffset(DateTime.SpecifyKind(_command.AccountExpiry.Value, DateTimeKind.Utc)));
+                new DateTimeOffset(DateTime.SpecifyKind(_command.RoleExpiry.Value, DateTimeKind.Utc)));
 
             if (portalUser?.ExternalUser is null)
             {
@@ -387,7 +384,7 @@
             }
 
             _command.ExternalUser = portalUser.ExternalUser;
-            var accountExpiry = new DateTimeOffset(DateTime.SpecifyKind(_command.AccountExpiry.Value, DateTimeKind.Utc));
+            var roleExpiry = new DateTimeOffset(DateTime.SpecifyKind(_command.RoleExpiry.Value, DateTimeKind.Utc));
             if (portalUser.ExternalUser.UserDeactivatedAt is not null)
             {
                 await _externalUserInvitationService.CreateReactivationInvitationAsync(
@@ -396,7 +393,7 @@
                     _command.Email,
                     "Reactivation Invitation",
                     _command.Role.Id,
-                    accountExpiry,
+                    roleExpiry,
                     Inviter,
                     GetGcInvitationLink);
             }
@@ -409,7 +406,8 @@
                     "Initial Invitation",
                     _command.Role.Id,
                     Inviter,
-                    GetGcInvitationLink);
+                    GetGcInvitationLink,
+                    roleExpiry: roleExpiry);
             }
 
             await OnCompleted.InvokeAsync();

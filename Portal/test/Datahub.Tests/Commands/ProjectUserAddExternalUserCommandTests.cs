@@ -51,12 +51,12 @@ public class ProjectUserAddExternalUserCommandTests
     public void Validate_Fails_WhenAccountExpiryIsNotInTheFuture(int daysFromToday)
     {
         var command = CreateValidCommand();
-        command.AccountExpiry = DateTime.Today.AddDays(daysFromToday);
+        command.RoleExpiry = DateTime.Today.AddDays(daysFromToday);
 
         var validationResults = Validate(command);
 
         Assert.Contains(validationResults, result =>
-            result.MemberNames.Contains(nameof(ProjectUserAddExternalUserCommand.AccountExpiry)));
+            result.MemberNames.Contains(nameof(ProjectUserAddExternalUserCommand.RoleExpiry)));
     }
 
     private static ValidationResult[] Validate(ProjectUserAddExternalUserCommand command)
@@ -78,7 +78,7 @@ public class ProjectUserAddExternalUserCommandTests
             LastName = "Doe",
             Organization = "SSC",
             Role = Project_Role.GetAll().First(role => role.IsExternalRole),
-            AccountExpiry = global::System.DateTime.Today.AddDays(1),
+            RoleExpiry = global::System.DateTime.Today.AddDays(1),
             CollaborationObjectives = "Collaborate on a shared deliverable."
         };
     }

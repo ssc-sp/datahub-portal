@@ -18,33 +18,29 @@ namespace Datahub.SpecflowTests.Steps.Workspace;
 [Binding]
 public sealed class AccessibleWebAppConfigurationFormSteps : BunitTestSteps, IDisposable
 {
+    private const int ContainerStep = 2;
+    private const int ReviewStep = 3;
+
     private IRenderedComponent<WebAppConfigurationForm>? _form;
     private AppServiceConfiguration? _initialConfiguration;
     private AppServiceConfiguration? _submittedConfiguration;
     private bool _cancelled;
 
-    [Given("the web app configuration form has an existing private configuration")]
-    public void GivenTheWebAppConfigurationFormHasAnExistingPrivateConfiguration()
+    [Given("the web app configuration form has an existing configuration")]
+    public void GivenTheWebAppConfigurationFormHasAnExistingConfiguration()
     {
         RenderForm(new AppServiceConfiguration
         {
-            Framework = AppServiceTemplates.CUSTOM,
-            GitRepo = "https://gitprovider.example/repository.git",
-            ComposePath = "deploy/compose.yaml",
-            IsGitRepoPrivate = true,
-            GitToken = "secret-value"
+            ContainerImage = "ghcr.io/example/app:1.0",
+            ContainerPort = 8080,
+            Id = "app-id"
         });
     }
 
     [Given("the web app configuration form is empty")]
     public void GivenTheWebAppConfigurationFormIsEmpty()
     {
-        RenderForm(new AppServiceConfiguration
-        {
-            Framework = AppServiceTemplates.CUSTOM,
-            GitRepo = string.Empty,
-            ComposePath = string.Empty
-        });
+        RenderForm(new AppServiceConfiguration());
     }
 
     [Then("the web app configuration is a labelled inline region")]
@@ -61,12 +57,12 @@ public sealed class AccessibleWebAppConfigurationFormSteps : BunitTestSteps, IDi
     }
 
     [Then("the web app configuration uses GCDS controls")]
-    public void ThenTheWebAppConfigurationUsesGcdsControls()
+    public async Task ThenTheWebAppConfigurationUsesGcdsControls()
     {
         var form = GetForm();
         var stepper = form.FindComponent<GcdsStepper>();
         stepper.Instance.CurrentStep.Should().Be(1);
-        stepper.Instance.TotalSteps.Should().Be(5);
+        stepper.Instance.TotalSteps.Should().Be(3);
         stepper.Markup.Should().Contain("Additional Information");
         form.FindComponents<GcdsNotice>().Should().ContainSingle();
         form.FindComponents<GcdsButton>().Should().HaveCount(2)
@@ -74,113 +70,154 @@ public sealed class AccessibleWebAppConfigurationFormSteps : BunitTestSteps, IDi
         form.FindComponents<DHButton>().Should().BeEmpty();
         form.FindComponents<MudSelect<string>>().Should().BeEmpty();
         form.FindComponents<MudTextField<string>>().Should().BeEmpty();
+
+        await NavigateToStepAsync(ContainerStep);
+        FindInput("web-app-container-image").Instance.Value.Should().Be("ghcr.io/example/app:1.0");
+        var port = FindInput("web-app-container-port");
+        port.Instance.Type.Should().Be(GcdsInputType.Number);
+        port.Instance.Value.Should().Be("8080");
     }
 
-    [Then("the existing web app token is masked")]
-    public async Task ThenTheExistingWebAppTokenIsMasked()
-    {
-        await NavigateToStepAsync(3);
-        FindInput("web-app-access-token").Instance.Value.Should().Be("secret********");
-        GetForm().Markup.Should().NotContain("secret-value");
-    }
+    [When("I clear the web app container image")]
+    public Task WhenIClearTheWebAppContainerImage() => EnterAsync("web-app-container-image", string.Empty);
 
-    [When("I select a private web app repository")]
-    public async Task WhenISelectAPrivateWebAppRepository()
-    {
-        await NavigateToStepAsync(3);
-        var visibility = GetForm().FindComponent<GcdsRadios>();
-        await visibility.InvokeAsync(() => visibility.Instance.ValueChanged.InvokeAsync("private"));
-    }
+    [When("I enter the web app container image {string}")]
+    public Task WhenIEnterTheWebAppContainerImage(string image) => EnterAsync("web-app-container-image", image);
+
+    [When("I enter the web app container port {string}")]
+    public Task WhenIEnterTheWebAppContainerPort(string port) => EnterAsync("web-app-container-port", port);
 
     [When("I save the web app configuration")]
     public async Task WhenISaveTheWebAppConfiguration()
     {
-        await NavigateToStepAsync(5);
-        if (CurrentStep == 5)
+        await NavigateToStepAsync(ReviewStep);
+        if (CurrentStep == ReviewStep)
         {
-            GetForm().Markup.Should().Contain("********").And.NotContain("secret-value");
             await ClickButtonAsync("Save");
         }
     }
 
+    [When("I advance to the web app configuration review")]
+    public Task WhenIAdvanceToTheWebAppConfigurationReview() => NavigateToStepAsync(ReviewStep);
+
     [Then("the web app configuration is not submitted")]
     public void ThenTheWebAppConfigurationIsNotSubmitted()
-        => _submittedConfiguration.Should().BeNull();
-
-    [Then("the required web app configuration errors are displayed")]
-    public void ThenTheRequiredWebAppConfigurationErrorsAreDisplayed()
     {
-        FindInput("web-app-git-repository").Instance.ErrorMessage.Should().Be("Url cannot be empty");
-        FindInput("web-app-access-token").Instance.ErrorMessage
-            .Should().Be("Access tokens are required for private repos");
+        _submittedConfiguration.Should().BeNull();
+        CurrentStep.Should().Be(ContainerStep);
     }
 
-    [Then("the existing private web app configuration is submitted")]
-    public void ThenTheExistingPrivateWebAppConfigurationIsSubmitted()
+    [Then("the web app container image is required")]
+    public void ThenTheWebAppContainerImageIsRequired()
     {
-        _submittedConfiguration.Should().NotBeNull();
-        _submittedConfiguration!.GitRepo.Should().Be("https://gitprovider.example/repository.git");
-        _submittedConfiguration.ComposePath.Should().Be("deploy/compose.yaml");
-        _submittedConfiguration.IsGitRepoPrivate.Should().BeTrue();
-        _submittedConfiguration.GitToken.Should().Be("secret-value");
+        FindInput("web-app-container-image").Instance.ErrorMessage.Should().Be("Container image is required");
+        FindInput("web-app-container-port").Instance.ErrorMessage.Should().BeNull();
     }
 
-    [When("I enter a web app repository URL containing a credential")]
-    public async Task WhenIEnterAWebAppRepositoryUrlContainingACredential()
+    [Then("the web app container image and port errors are displayed")]
+    public void ThenTheWebAppContainerImageAndPortErrorsAreDisplayed()
     {
-        await NavigateToStepAsync(3);
-        var repository = FindInput("web-app-git-repository");
-        await repository.InvokeAsync(() => repository.Instance.ValueChanged.InvokeAsync(
-            "https://embedded-token@gitprovider.example/repository.git"));
+        FindInput("web-app-container-image").Instance.ErrorMessage
+            .Should().Be("Enter an image name such as ghcr.io/my-org/my-app:latest, without https://");
+        FindInput("web-app-container-port").Instance.ErrorMessage
+            .Should().Be("Enter a port number between 1 and 65535");
     }
 
-    [When("I enter a public web app repository URL")]
-    public async Task WhenIEnterAPublicWebAppRepositoryUrl()
+    [Then("the web app configuration review contains {string} on port {string}")]
+    public void ThenTheWebAppConfigurationReviewContains(string image, string port)
     {
-        await NavigateToStepAsync(3);
-        var repository = FindInput("web-app-git-repository");
-        await repository.InvokeAsync(() => repository.Instance.ValueChanged.InvokeAsync(
-            "https://gitprovider.example/public-repository.git"));
-    }
-
-    [When("I enter the web app compose path")]
-    public async Task WhenIEnterTheWebAppComposePath()
-    {
-        await NavigateToStepAsync(4);
-        var composePath = FindInput("web-app-compose-path");
-        await composePath.InvokeAsync(() => composePath.Instance.ValueChanged.InvokeAsync("compose.yaml"));
-    }
-
-    [When("I advance to the web app configuration review")]
-    public Task WhenIAdvanceToTheWebAppConfigurationReview() => NavigateToStepAsync(5);
-
-    [Then("the public web app configuration review contains my input")]
-    public void ThenThePublicWebAppConfigurationReviewContainsMyInput()
-    {
-        CurrentStep.Should().Be(5);
+        CurrentStep.Should().Be(ReviewStep);
         var markup = GetForm().Markup;
-        markup.Should().Contain("Docker compose")
-            .And.Contain("https://gitprovider.example/public-repository.git")
-            .And.Contain("Public")
-            .And.Contain("N/A")
-            .And.Contain("compose.yaml");
+        markup.Should().Contain(image).And.Contain($"Container port:</strong> {port}");
     }
 
-    [Then("the sanitized private web app configuration is submitted")]
-    public void ThenTheSanitizedPrivateWebAppConfigurationIsSubmitted()
+    [Then("the web app configuration {string} on port {int} is submitted")]
+    public void ThenTheWebAppConfigurationIsSubmitted(string image, int port)
     {
         _submittedConfiguration.Should().NotBeNull();
-        _submittedConfiguration!.GitRepo.Should().Be("https://gitprovider.example/repository.git");
-        _submittedConfiguration.IsGitRepoPrivate.Should().BeTrue();
-        _submittedConfiguration.GitToken.Should().Be("embedded-token");
+        _submittedConfiguration!.ContainerImage.Should().Be(image);
+        _submittedConfiguration.ContainerPort.Should().Be(port);
+        _submittedConfiguration.IsLegacyComposeConfiguration.Should().BeFalse();
+    }
+
+    [Given("the web app configuration form has an existing private image configuration")]
+    public void GivenTheWebAppConfigurationFormHasAnExistingPrivateImageConfiguration()
+    {
+        RenderForm(new AppServiceConfiguration
+        {
+            ContainerImage = "ghcr.io/example/private-app:1.0",
+            ContainerPort = 8080,
+            IsPrivateImage = true,
+            Id = "app-id"
+        });
+    }
+
+    [When("I mark the web app image as private")]
+    public Task WhenIMarkTheWebAppImageAsPrivate() => SetPrivateImageAsync(true);
+
+    [When("I mark the web app image as public")]
+    public Task WhenIMarkTheWebAppImageAsPublic() => SetPrivateImageAsync(false);
+
+    [When("I enter the web app registry username {string} and password {string}")]
+    public async Task WhenIEnterTheWebAppRegistryCredentials(string username, string password)
+    {
+        await EnterAsync("web-app-registry-username", username);
+        await EnterAsync("web-app-registry-password", password);
+    }
+
+    [Then("the web app registry credentials are required")]
+    public void ThenTheWebAppRegistryCredentialsAreRequired()
+    {
+        var username = FindInput("web-app-registry-username");
+        var password = FindInput("web-app-registry-password");
+        username.Instance.ErrorMessage.Should().Be("Registry username is required");
+        password.Instance.ErrorMessage.Should().Be("Registry password or access token is required");
+        username.Instance.Type.Should().Be(GcdsInputType.Password);
+        password.Instance.Type.Should().Be(GcdsInputType.Password);
+    }
+
+    [Then("the web app configuration review masks the registry credentials")]
+    public void ThenTheWebAppConfigurationReviewMasksTheRegistryCredentials()
+    {
+        CurrentStep.Should().Be(ReviewStep);
+        var markup = GetForm().Markup;
+        markup.Should().Contain("Private registry:</strong> Yes")
+            .And.Contain("Registry username:</strong> ********")
+            .And.NotContain("my-user")
+            .And.NotContain("my-token");
+    }
+
+    [Then("the private web app configuration is submitted with username {string} and password {string}")]
+    public void ThenThePrivateWebAppConfigurationIsSubmittedWithCredentials(string username, string password)
+    {
+        _submittedConfiguration.Should().NotBeNull();
+        _submittedConfiguration!.IsPrivateImage.Should().BeTrue();
+        _submittedConfiguration.RegistryUsername.Should().Be(username);
+        _submittedConfiguration.RegistryPassword.Should().Be(password);
+    }
+
+    [Then("the private web app configuration is submitted without new registry credentials")]
+    public void ThenThePrivateWebAppConfigurationIsSubmittedWithoutNewCredentials()
+    {
+        _submittedConfiguration.Should().NotBeNull();
+        _submittedConfiguration!.IsPrivateImage.Should().BeTrue();
+        _submittedConfiguration.RegistryUsername.Should().BeNullOrEmpty();
+        _submittedConfiguration.RegistryPassword.Should().BeNullOrEmpty();
+    }
+
+    [Then("the web app configuration is submitted as a public image")]
+    public void ThenTheWebAppConfigurationIsSubmittedAsAPublicImage()
+    {
+        _submittedConfiguration.Should().NotBeNull();
+        _submittedConfiguration!.IsPrivateImage.Should().BeFalse();
+        _submittedConfiguration.RegistryUsername.Should().BeNull();
+        _submittedConfiguration.RegistryPassword.Should().BeNull();
     }
 
     [When("I edit and cancel the web app configuration")]
     public async Task WhenIEditAndCancelTheWebAppConfiguration()
     {
-        await NavigateToStepAsync(4);
-        var composePath = FindInput("web-app-compose-path");
-        await composePath.InvokeAsync(() => composePath.Instance.ValueChanged.InvokeAsync("changed.yaml"));
+        await EnterAsync("web-app-container-image", "ghcr.io/example/changed:2.0");
         await ClickButtonAsync("Cancel");
     }
 
@@ -195,9 +232,24 @@ public sealed class AccessibleWebAppConfigurationFormSteps : BunitTestSteps, IDi
     public void ThenTheOriginalWebAppConfigurationIsUnchanged()
     {
         _initialConfiguration.Should().NotBeNull();
-        _initialConfiguration!.GitRepo.Should().Be("https://gitprovider.example/repository.git");
-        _initialConfiguration.ComposePath.Should().Be("deploy/compose.yaml");
-        _initialConfiguration.GitToken.Should().Be("secret-value");
+        _initialConfiguration!.ContainerImage.Should().Be("ghcr.io/example/app:1.0");
+        _initialConfiguration.ContainerPort.Should().Be(8080);
+    }
+
+    private async Task EnterAsync(string inputId, string value)
+    {
+        await NavigateToStepAsync(ContainerStep);
+        var input = FindInput(inputId);
+        await input.InvokeAsync(() => input.Instance.ValueChanged.InvokeAsync(value));
+    }
+
+    private async Task SetPrivateImageAsync(bool isPrivate)
+    {
+        await NavigateToStepAsync(ContainerStep);
+        var checkboxes = GetForm().FindComponents<GcdsCheckboxes>()
+            .Single(candidate => candidate.Instance.Name == "web-app-private-image");
+        string[] value = isPrivate ? ["private"] : [];
+        await checkboxes.InvokeAsync(() => checkboxes.Instance.ValueChanged.InvokeAsync(value));
     }
 
     private void RenderForm(AppServiceConfiguration configuration)

@@ -20,11 +20,9 @@
     [Parameter] public string WebAppHost { get; set; }
 
 
-    [Parameter] public string Framework { get; set; }
+    [Parameter] public string ContainerImage { get; set; }
 
-    [Parameter] public string GitRepo { get; set; }
-
-    [Parameter] public string ComposePath { get; set; }
+    [Parameter] public string ContainerPort { get; set; }
     [Parameter] public string WorkspaceAcronym { get; set; }
 
     private string shareLink = null!;
@@ -41,9 +39,8 @@
     [
         CreateRow(Localizer["Share link"], shareLink),
         CreateRow(Localizer["Proxy URL for development"], _url),
-        CreateRow(Localizer["Framework"], Framework),
-        CreateRow(Localizer["Git Repo"], GitRepo),
-        CreateRow(Localizer["Path to compose"], ComposePath)
+        CreateRow(Localizer["Container image"], ContainerImage),
+        CreateRow(Localizer["Container port"], ContainerPort)
     ];
 
     protected override void OnParametersSet()

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.FeatureManagement;
 using Microsoft.Identity.Web;
 using Moq;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Datahub.Infrastructure.UnitTests.Services;
 
@@ -183,6 +184,89 @@ public class WorkspaceRoleRefreshTests
         refreshedPrincipal.IsInRole($"TEST{RoleConstants.STORAGE_SUFFIX}").Should().BeTrue();
         refreshedPrincipal.IsInRole($"TEST{RoleConstants.WEBAPP_SUFFIX}").Should().BeFalse();
         refreshedPrincipal.Claims.Should().ContainSingle(claim => claim.Type == "source" && claim.Value == "preserved");
+    }
+
+    [Test]
+    public async Task GetFreshEntraUserAuthorizations_ExcludesExpiredAndRemovedRoles()
+    {
+        var options = NewOptions();
+        await using (var context = new SqlServerDatahubContext(options))
+        {
+            var entraUser = new EntraUser { GraphGuid = "entra-id", PortalUser = null! };
+            var portalUser = new PortalUser { Id = 10, Email = "user@example.com", DisplayName = "User", EntraUser = entraUser };
+            entraUser.PortalUser = portalUser;
+
+            var activeProject = new Datahub_Project { Project_ID = 1, Project_Acronym_CD = "ACTIVE" };
+            var expiredProject = new Datahub_Project { Project_ID = 2, Project_Acronym_CD = "EXPIRED" };
+            var removedProject = new Datahub_Project { Project_ID = 3, Project_Acronym_CD = "REMOVED" };
+
+            context.PortalUsers.Add(portalUser);
+            context.Projects.AddRange(activeProject, expiredProject, removedProject);
+            context.Project_Roles.AddRange(
+                new Project_Role { Id = (int)Project_Role.RoleNames.Guest, Name = "Guest", Description = "Guest" },
+                new Project_Role { Id = (int)Project_Role.RoleNames.Removed, Name = "Removed", Description = "Removed" });
+            context.UserRolesLinks.AddRange(
+                new UserRoleLinks { ProjectUser_ID = 1, PortalUserId = portalUser.Id, Project_ID = activeProject.Project_ID, RoleId = (int)Project_Role.RoleNames.Guest, RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(1) },
+                new UserRoleLinks { ProjectUser_ID = 2, PortalUserId = portalUser.Id, Project_ID = expiredProject.Project_ID, RoleId = (int)Project_Role.RoleNames.Guest, RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(-1) },
+                new UserRoleLinks { ProjectUser_ID = 3, PortalUserId = portalUser.Id, Project_ID = removedProject.Project_ID, RoleId = (int)Project_Role.RoleNames.Removed, RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(1) });
+            await context.SaveChangesAsync();
+        }
+
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var factory = new TestDbContextFactory(options);
+        var authManager = new ServiceAuthManager(cache, factory, NullLogger<ServiceAuthManager>. Instance);
+
+        var authorizations = await authManager.GetFreshEntraUserAuthorizations("entra-id");
+
+        authorizations.Should().ContainSingle();
+        authorizations[0].Project.Project_Acronym_CD.Should().Be("ACTIVE");
+    }
+
+    [Test]
+    public async Task GetFreshExternalUserAuthorizations_ExcludesExpiredAndRemovedRoles()
+    {
+        var options = NewOptions();
+        await using (var context = new SqlServerDatahubContext(options))
+        {
+            var portalUser = new PortalUser { Id = 10, Email = "external@example.com", DisplayName = "External" };
+            var externalUser = new ExternalUser
+            {
+                Id = 1,
+                FirstName = "External",
+                LastName = "User",
+                Organization = "Test",
+                ExternalSubject = "external-id",
+                UserExpiryDate = DateTimeOffset.UtcNow.AddYears(1),
+                PortalUserId = portalUser.Id,
+                PortalUser = portalUser
+            };
+            portalUser.ExternalUser = externalUser;
+
+            var activeProject = new Datahub_Project { Project_ID = 1, Project_Acronym_CD = "ACTIVE" };
+            var expiredProject = new Datahub_Project { Project_ID = 2, Project_Acronym_CD = "EXPIRED" };
+            var removedProject = new Datahub_Project { Project_ID = 3, Project_Acronym_CD = "REMOVED" };
+
+            context.PortalUsers.Add(portalUser);
+            context.ExternalUsers.Add(externalUser);
+            context.Projects.AddRange(activeProject, expiredProject, removedProject);
+            context.Project_Roles.AddRange(
+                new Project_Role { Id = (int)Project_Role.RoleNames.WebApp, Name = "Web App", Description = "Web App", IsExternalRole = true },
+                new Project_Role { Id = (int)Project_Role.RoleNames.Removed, Name = "Removed", Description = "Removed" });
+            context.UserRolesLinks.AddRange(
+                new UserRoleLinks { ProjectUser_ID = 1, PortalUserId = portalUser.Id, Project_ID = activeProject.Project_ID, RoleId = (int)Project_Role.RoleNames.WebApp, RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(1) },
+                new UserRoleLinks { ProjectUser_ID = 2, PortalUserId = portalUser.Id, Project_ID = expiredProject.Project_ID, RoleId = (int)Project_Role.RoleNames.WebApp, RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(-1) },
+                new UserRoleLinks { ProjectUser_ID = 3, PortalUserId = portalUser.Id, Project_ID = removedProject.Project_ID, RoleId = (int)Project_Role.RoleNames.Removed, RoleExpiryDate = DateTimeOffset.UtcNow.AddDays(1) });
+            await context.SaveChangesAsync();
+        }
+
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var factory = new TestDbContextFactory(options);
+        var authManager = new ServiceAuthManager(cache, factory, NullLogger<ServiceAuthManager>. Instance);
+
+        var authorizations = await authManager.GetFreshExternalUserAuthorizations("external-id");
+
+        authorizations.Should().ContainSingle();
+        authorizations[0].Project.Project_Acronym_CD.Should().Be("ACTIVE");
     }
 
     private static DbContextOptions<SqlServerDatahubContext> NewOptions() =>
