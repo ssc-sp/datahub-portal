@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Datahub.Shared.Entities.WorkspaceToolConfiguration
 {
     public class AppServiceConfigurationEnhanced : AppServiceConfiguration
@@ -9,7 +11,7 @@ namespace Datahub.Shared.Entities.WorkspaceToolConfiguration
     public class AppServiceConfiguration : IWorkspaceToolConfiguration, IWorkspaceToolWithSuffix
     {
         /// <summary>
-        /// Gets or sets the public container image the web app runs, for example <c>ghcr.io/org/app:latest</c>.
+        /// Gets or sets the container image the web app runs, for example <c>ghcr.io/org/app:latest</c>.
         /// </summary>
         public string ContainerImage { get; set; } = string.Empty;
 
@@ -23,6 +25,27 @@ namespace Datahub.Shared.Entities.WorkspaceToolConfiguration
         /// Such a web app keeps running, but it must be configured again before it can be redeployed.
         /// </summary>
         public bool IsLegacyComposeConfiguration { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the image is in a private registry. The registry credentials are
+        /// kept as the workspace environment variables DOCKER_REGISTRY_SERVER_USERNAME and DOCKER_REGISTRY_SERVER_PASSWORD.
+        /// </summary>
+        [JsonIgnore]
+        public bool IsPrivateImage { get; set; }
+
+        /// <summary>
+        /// Gets or sets a new registry username entered in the configuration form. Empty keeps the saved value.
+        /// Never saved in the workspace definition.
+        /// </summary>
+        [JsonIgnore]
+        public string? RegistryUsername { get; set; }
+
+        /// <summary>
+        /// Gets or sets a new registry password or access token entered in the configuration form. Empty keeps the saved value.
+        /// Never saved in the workspace definition.
+        /// </summary>
+        [JsonIgnore]
+        public string? RegistryPassword { get; set; }
 
         // Docker Compose settings, no longer used. They stay so that the workspace definition still carries them:
         // Resource Provisioner versions before bug 5284 require Framework, GitRepo and ComposePath when they read it.
@@ -57,6 +80,9 @@ namespace Datahub.Shared.Entities.WorkspaceToolConfiguration
                 ContainerImage = ContainerImage,
                 ContainerPort = ContainerPort,
                 IsLegacyComposeConfiguration = IsLegacyComposeConfiguration,
+                IsPrivateImage = IsPrivateImage,
+                RegistryUsername = RegistryUsername,
+                RegistryPassword = RegistryPassword,
                 Id = Id,
                 HostName = HostName,
                 ResourceNameSuffix = ResourceNameSuffix,

@@ -140,6 +140,80 @@ public sealed class AccessibleWebAppConfigurationFormSteps : BunitTestSteps, IDi
         _submittedConfiguration.IsLegacyComposeConfiguration.Should().BeFalse();
     }
 
+    [Given("the web app configuration form has an existing private image configuration")]
+    public void GivenTheWebAppConfigurationFormHasAnExistingPrivateImageConfiguration()
+    {
+        RenderForm(new AppServiceConfiguration
+        {
+            ContainerImage = "ghcr.io/example/private-app:1.0",
+            ContainerPort = 8080,
+            IsPrivateImage = true,
+            Id = "app-id"
+        });
+    }
+
+    [When("I mark the web app image as private")]
+    public Task WhenIMarkTheWebAppImageAsPrivate() => SetPrivateImageAsync(true);
+
+    [When("I mark the web app image as public")]
+    public Task WhenIMarkTheWebAppImageAsPublic() => SetPrivateImageAsync(false);
+
+    [When("I enter the web app registry username {string} and password {string}")]
+    public async Task WhenIEnterTheWebAppRegistryCredentials(string username, string password)
+    {
+        await EnterAsync("web-app-registry-username", username);
+        await EnterAsync("web-app-registry-password", password);
+    }
+
+    [Then("the web app registry credentials are required")]
+    public void ThenTheWebAppRegistryCredentialsAreRequired()
+    {
+        var username = FindInput("web-app-registry-username");
+        var password = FindInput("web-app-registry-password");
+        username.Instance.ErrorMessage.Should().Be("Registry username is required");
+        password.Instance.ErrorMessage.Should().Be("Registry password or access token is required");
+        username.Instance.Type.Should().Be(GcdsInputType.Password);
+        password.Instance.Type.Should().Be(GcdsInputType.Password);
+    }
+
+    [Then("the web app configuration review masks the registry credentials")]
+    public void ThenTheWebAppConfigurationReviewMasksTheRegistryCredentials()
+    {
+        CurrentStep.Should().Be(ReviewStep);
+        var markup = GetForm().Markup;
+        markup.Should().Contain("Private registry:</strong> Yes")
+            .And.Contain("Registry username:</strong> ********")
+            .And.NotContain("my-user")
+            .And.NotContain("my-token");
+    }
+
+    [Then("the private web app configuration is submitted with username {string} and password {string}")]
+    public void ThenThePrivateWebAppConfigurationIsSubmittedWithCredentials(string username, string password)
+    {
+        _submittedConfiguration.Should().NotBeNull();
+        _submittedConfiguration!.IsPrivateImage.Should().BeTrue();
+        _submittedConfiguration.RegistryUsername.Should().Be(username);
+        _submittedConfiguration.RegistryPassword.Should().Be(password);
+    }
+
+    [Then("the private web app configuration is submitted without new registry credentials")]
+    public void ThenThePrivateWebAppConfigurationIsSubmittedWithoutNewCredentials()
+    {
+        _submittedConfiguration.Should().NotBeNull();
+        _submittedConfiguration!.IsPrivateImage.Should().BeTrue();
+        _submittedConfiguration.RegistryUsername.Should().BeNullOrEmpty();
+        _submittedConfiguration.RegistryPassword.Should().BeNullOrEmpty();
+    }
+
+    [Then("the web app configuration is submitted as a public image")]
+    public void ThenTheWebAppConfigurationIsSubmittedAsAPublicImage()
+    {
+        _submittedConfiguration.Should().NotBeNull();
+        _submittedConfiguration!.IsPrivateImage.Should().BeFalse();
+        _submittedConfiguration.RegistryUsername.Should().BeNull();
+        _submittedConfiguration.RegistryPassword.Should().BeNull();
+    }
+
     [When("I edit and cancel the web app configuration")]
     public async Task WhenIEditAndCancelTheWebAppConfiguration()
     {
@@ -167,6 +241,15 @@ public sealed class AccessibleWebAppConfigurationFormSteps : BunitTestSteps, IDi
         await NavigateToStepAsync(ContainerStep);
         var input = FindInput(inputId);
         await input.InvokeAsync(() => input.Instance.ValueChanged.InvokeAsync(value));
+    }
+
+    private async Task SetPrivateImageAsync(bool isPrivate)
+    {
+        await NavigateToStepAsync(ContainerStep);
+        var checkboxes = GetForm().FindComponents<GcdsCheckboxes>()
+            .Single(candidate => candidate.Instance.Name == "web-app-private-image");
+        string[] value = isPrivate ? ["private"] : [];
+        await checkboxes.InvokeAsync(() => checkboxes.Instance.ValueChanged.InvokeAsync(value));
     }
 
     private void RenderForm(AppServiceConfiguration configuration)

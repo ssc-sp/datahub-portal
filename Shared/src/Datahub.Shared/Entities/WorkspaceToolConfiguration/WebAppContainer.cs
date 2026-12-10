@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace Datahub.Shared.Entities.WorkspaceToolConfiguration;
@@ -21,6 +22,16 @@ public static partial class WebAppContainer
 
     /// <summary>App setting that tells App Service which registry to pull the image from.</summary>
     public const string RegistryUrlAppSetting = "DOCKER_REGISTRY_SERVER_URL";
+
+    /// <summary>App setting and workspace environment variable with the username for a private registry.</summary>
+    public const string RegistryUsernameAppSetting = "DOCKER_REGISTRY_SERVER_USERNAME";
+
+    /// <summary>App setting and workspace environment variable with the password or access token for a private registry.</summary>
+    public const string RegistryPasswordAppSetting = "DOCKER_REGISTRY_SERVER_PASSWORD";
+
+    /// <summary>The environment variables that hold the credentials for a private registry.</summary>
+    public static readonly IReadOnlyList<string> RegistryCredentialAppSettings =
+        [RegistryUsernameAppSetting, RegistryPasswordAppSetting];
 
     /// <summary>
     /// Returns true when <paramref name="image"/> is a container image reference such as

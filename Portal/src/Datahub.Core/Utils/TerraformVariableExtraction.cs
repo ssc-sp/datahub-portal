@@ -19,6 +19,9 @@ public static class TerraformVariableExtraction
     /// <summary>Web app resource input JSON key for the port the container listens on.</summary>
     public const string AppServiceContainerPortKey = "app_service_container_port";
 
+    /// <summary>Web app resource input JSON key with the list (as a JSON string) of the workspace's environment variable keys.</summary>
+    public const string EnvironmentVariableKeysKey = "environment_variables_keys";
+
     /// <summary>Web app resource input JSON key of the Docker Compose file path that older configurations saved.</summary>
     public const string AppServiceLegacyComposePathKey = "app_service_compose_path";
 
@@ -150,6 +153,8 @@ public static class TerraformVariableExtraction
             ContainerPort = appServiceContainerPort,
             IsLegacyComposeConfiguration = string.IsNullOrWhiteSpace(appServiceContainerImage)
                 && !string.IsNullOrWhiteSpace(appServiceComposePath),
+            IsPrivateImage = projectResource is not null
+                && ExtractEnvironmentVariableKeys(projectResource).Contains(WebAppContainer.RegistryPasswordAppSetting),
             Id = appServiceId,
             HostName = appServiceHostName!
         };
@@ -236,11 +241,20 @@ public static class TerraformVariableExtraction
     /// <returns>A list of string, corresponding to the keys of the environment variables stored in the workspace keyvault</returns>
     public static IList<string> ExtractEnvironmentVariableKeys(Project_Resources2 projectResources)
     {
-        var envVarsString = ExtractStringVariable(projectResources?.InputJsonContent, "environment_variables_keys") ??
+        var envVarsString = ExtractStringVariable(projectResources?.InputJsonContent, EnvironmentVariableKeysKey) ??
                             "[]";
         var envVars = JsonSerializer.Deserialize<List<string>>(envVarsString);
         return envVars ?? new List<string>();
     }
+
+    /// <summary>
+    /// Returns the workspace Key Vault secret name that holds a web app environment variable.
+    /// Key Vault secret names can't contain underscores, so <c>MY_KEY</c> is stored as <c>my-key</c>.
+    /// </summary>
+    /// <param name="environmentVariableKey">The environment variable key, for example <c>MY_KEY</c>.</param>
+    /// <returns>The secret name, for example <c>my-key</c>.</returns>
+    public static string ToEnvironmentVariableSecretName(string environmentVariableKey) =>
+        environmentVariableKey.ToLowerInvariant().Replace('_', '-');
 
     /// <summary>
     /// Formats a Databricks URL by adding "https://" if it's not already present.

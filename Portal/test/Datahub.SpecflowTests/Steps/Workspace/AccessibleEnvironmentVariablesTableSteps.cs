@@ -38,6 +38,10 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
     public void GivenEnvironmentVariablesAreDisplayedForAGuest()
         => RenderTable(RoleNames.Guest, RoleConstants.GUEST_SUFFIX);
 
+    [Given("no environment variables are displayed for an administrator")]
+    public void GivenNoEnvironmentVariablesAreDisplayedForAnAdministrator()
+        => RenderTable(RoleNames.Admin, RoleConstants.ADMIN_SUFFIX, []);
+
     [Then("a single GCDS environment variables table is displayed")]
     public void ThenASingleGcdsEnvironmentVariablesTableIsDisplayed()
     {
@@ -147,7 +151,7 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
     public void ThenTheEnvironmentVariableValueIsSaved()
         => GetRows()["API_KEY"].Should().Be("*************");
 
-    private void RenderTable(RoleNames roleName, string authorizationRoleSuffix)
+    private void RenderTable(RoleNames roleName, string authorizationRoleSuffix, string[]? environmentVariableKeys = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
@@ -167,7 +171,7 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
             Id = 1,
             Email = "environment.variables@example.test"
         };
-        var resource = CreateDatabase(user, roleName);
+        var resource = CreateDatabase(user, roleName, environmentVariableKeys ?? ["API_KEY", "MISSING_KEY"]);
 
         var userInformation = Substitute.For<IUserInformationService>();
         userInformation.GetCurrentPortalUserAsync().Returns(user);
@@ -189,7 +193,7 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
             .Add(component => component.isEditable, true));
     }
 
-    private Project_Resources2 CreateDatabase(PortalUser user, RoleNames roleName)
+    private Project_Resources2 CreateDatabase(PortalUser user, RoleNames roleName, string[] environmentVariableKeys)
     {
         var options = new DbContextOptionsBuilder<DatahubProjectDBContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -215,7 +219,7 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
             ResourceType = TerraformTemplate.GetTerraformServiceType(TerraformTemplate.AzureAppService),
             InputJsonContent = JsonSerializer.Serialize(new Dictionary<string, string>
             {
-                ["environment_variables_keys"] = JsonSerializer.Serialize(new[] { "API_KEY", "MISSING_KEY" })
+                ["environment_variables_keys"] = JsonSerializer.Serialize(environmentVariableKeys)
             })
         };
 
