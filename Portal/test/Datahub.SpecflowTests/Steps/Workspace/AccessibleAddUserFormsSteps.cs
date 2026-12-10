@@ -440,7 +440,7 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
             {
                 FindButton(_externalForm, "Next").Instance.Disabled.Should().BeTrue();
                 _externalForm.FindComponent<GcdsDateInput>().Instance.ErrorMessage.Should()
-                    .Be("Account expiry date must be in the future");
+                    .Be("Role expiry date must be in the future");
             });
         }
 
