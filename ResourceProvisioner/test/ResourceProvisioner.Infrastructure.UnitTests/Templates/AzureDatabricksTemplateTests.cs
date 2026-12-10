@@ -60,8 +60,9 @@ public class AzureDatabricksTemplateTests : TemplateTestCollection
              workspaceAcronym, 
              new List<string> { TerraformTemplate.NewProjectTemplate });
         
-        await _terraformService.CopyTemplateAsync(module.Name, command);
+        // Copy from the module version the expected files are read from: the project setup checks out the default branch.
         await _repositoryService.FetchModuleRepository(command.Workspace.Version);
+        await _terraformService.CopyTemplateAsync(module.Name, command);
 
         var moduleSourcePath = DirectoryUtils.GetTemplatePath(_resourceProvisionerConfiguration, TerraformTemplate.AzureDatabricks);
         var moduleDestinationPath = DirectoryUtils.GetProjectPath(_resourceProvisionerConfiguration, workspaceAcronym);
@@ -213,7 +214,6 @@ public class AzureDatabricksTemplateTests : TemplateTestCollection
                 [TerraformVariables.AzureDatabricksGPUCluster] = false,
                 [TerraformVariables.AzureDatabricksGPUClusterSKU] = "Standard_NC4as_T4_v3",
                 [TerraformVariables.AzureDatabricksMLClusterSKU] = "Standard_D4ds_v5",
-                [TerraformVariables.AzureDatabricksEnterpriseOid] = _resourceProvisionerConfiguration.Terraform.Variables.azure_databricks_enterprise_oid,
                 //[TerraformVariables.AzureLogWorkspaceId] = _resourceProvisionerConfiguration.Terraform.Variables.log_workspace_id,
             };
         }
@@ -264,7 +264,6 @@ public class AzureDatabricksTemplateTests : TemplateTestCollection
             [TerraformVariables.AzureDatabricksGPUCluster] = false,
             [TerraformVariables.AzureDatabricksGPUClusterSKU] = "Standard_NC4as_T4_v3",
             [TerraformVariables.AzureDatabricksMLClusterSKU] = "Standard_D4ds_v5",
-            [TerraformVariables.AzureDatabricksEnterpriseOid] = _resourceProvisionerConfiguration.Terraform.Variables.azure_databricks_enterprise_oid,
             //[TerraformVariables.AzureLogWorkspaceId] = _resourceProvisionerConfiguration.Terraform.Variables.log_workspace_id,
         };
     }

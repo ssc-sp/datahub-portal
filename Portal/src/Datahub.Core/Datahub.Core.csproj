@@ -79,6 +79,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Http.Polly" />
+    <!-- Part of the ASP.NET framework, but the CI agents can't prune the older copy MudBlazor brings in, so it's pinned here (NU1903). -->
+    <PackageReference Include="Microsoft.Extensions.Validation" NoWarn="NU1510" />
     <PackageReference Include="Microsoft.FeatureManagement" />
     <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" />
     <PackageReference Include="Microsoft.Graph" />
