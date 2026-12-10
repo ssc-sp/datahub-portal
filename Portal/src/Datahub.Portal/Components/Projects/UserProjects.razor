@@ -231,23 +231,23 @@ else
 
         _userEmail = PortalUser.Email;
 
-        _allWorkspaces = _userRoles.Where(u => u.RoleId != (int)Project_Role.RoleNames.Removed).Select(u => u.Project).Where(p
+        _allWorkspaces = _userRoles.Where(IsActiveRole).Select(u => u.Project).Where(p
     => !p.IsDeleted).ToList();
-        _filteredWorkspaces = _userRoles.Where(u => u.RoleId != (int)Project_Role.RoleNames.Removed).Select(u =>
+        _filteredWorkspaces = _userRoles.Where(IsActiveRole).Select(u =>
     u.Project).Where(p => !p.IsDeleted).ToList();
-        _leadWorkspaces = _userRoles.Where(u => u.RoleId == (int)Project_Role.RoleNames.WorkspaceLead).Select(u =>
+        _leadWorkspaces = _userRoles.Where(u => IsActiveRole(u) && u.RoleId == (int)Project_Role.RoleNames.WorkspaceLead).Select(u =>
     u.Project).Where(p => !p.IsDeleted).ToList();
-        _adminWorkspaces = _userRoles.Where(u => u.RoleId == (int)Project_Role.RoleNames.Admin).Select(u => u.Project).Where(p
+        _adminWorkspaces = _userRoles.Where(u => IsActiveRole(u) && u.RoleId == (int)Project_Role.RoleNames.Admin).Select(u => u.Project).Where(p
     => !p.IsDeleted).ToList();
-        _collaboratorWorkspaces = _userRoles.Where(u => u.RoleId == (int)Project_Role.RoleNames.Collaborator).Select(u =>
+        _collaboratorWorkspaces = _userRoles.Where(u => IsActiveRole(u) && u.RoleId == (int)Project_Role.RoleNames.Collaborator).Select(u =>
     u.Project).Where(p => !p.IsDeleted).ToList();
-        _guestWorkspaces = _userRoles.Where(u => u.RoleId == (int)Project_Role.RoleNames.Guest).Select(u => u.Project).Where(p
+        _guestWorkspaces = _userRoles.Where(u => IsActiveRole(u) && u.RoleId == (int)Project_Role.RoleNames.Guest).Select(u => u.Project).Where(p
     => !p.IsDeleted).ToList();
-        _unclassifiedWorkspaces = _userRoles.Select(u => u.Project).Where(p => !p.IsDeleted).Where(p => (p.Data_Sensitivity !=
+        _unclassifiedWorkspaces = _userRoles.Where(IsActiveRole).Select(u => u.Project).Where(p => !p.IsDeleted).Where(p => (p.Data_Sensitivity !=
     ClassificationType.ProtectedA && p.Data_Sensitivity != ClassificationType.ProtectedB)).ToList();
-        _protectedAWorkspaces = _userRoles.Select(u => u.Project).Where(p => !p.IsDeleted).Where(p => p.Data_Sensitivity ==
+        _protectedAWorkspaces = _userRoles.Where(IsActiveRole).Select(u => u.Project).Where(p => !p.IsDeleted).Where(p => p.Data_Sensitivity ==
     ClassificationType.ProtectedA).ToList();
-        _protectedBWorkspaces = _userRoles.Select(u => u.Project).Where(p => !p.IsDeleted).Where(p => p.Data_Sensitivity ==
+        _protectedBWorkspaces = _userRoles.Where(IsActiveRole).Select(u => u.Project).Where(p => !p.IsDeleted).Where(p => p.Data_Sensitivity ==
     ClassificationType.ProtectedB).ToList();
 
         FilteredWorkspacesCount = _allWorkspaces.Count;
@@ -464,5 +464,11 @@ else
     private bool Show(WorkspaceDisplayGroup group)
     {
         return group.FilterToggle || !AnyFilter;
+    }
+
+    private static bool IsActiveRole(UserRoleLinks roleLink)
+    {
+        return roleLink.RoleId != (int)Project_Role.RoleNames.Removed &&
+               (!roleLink.RoleExpiryDate.HasValue || roleLink.RoleExpiryDate.Value > DateTimeOffset.UtcNow);
     }
 }
