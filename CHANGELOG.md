@@ -3,6 +3,25 @@
 <!-- markdownlint-disable MD024 -->
 # Changelog
 
+## [10.6.0](https://github.com/ssc-sp/datahub-portal/compare/v10.5.1...v10.6.0) (2026-12-11)
+
+
+### Features
+
+* Adding an attestation users will have to sign to provision app service in a PB workspace ([#2242](https://github.com/ssc-sp/datahub-portal/issues/2242)) ([8042c35](https://github.com/ssc-sp/datahub-portal/commit/8042c35b1994e43a29543b6aa2f44cc0acfcda29))
+* Adding new GC Notify emails and refactoring existing GC Notify features ([#2245](https://github.com/ssc-sp/datahub-portal/issues/2245)) ([165dcc9](https://github.com/ssc-sp/datahub-portal/commit/165dcc9236c171d43e14f07ffb52821bf43dfc31))
+* apply same fonts as gcds to mudblazor ([#2237](https://github.com/ssc-sp/datahub-portal/issues/2237)) ([6409140](https://github.com/ssc-sp/datahub-portal/commit/6409140cf0ec0e73747b014fea6eba3fa7d39993))
+* Enable per-workspace expiry for workspace roles ([#2247](https://github.com/ssc-sp/datahub-portal/issues/2247)) ([becb444](https://github.com/ssc-sp/datahub-portal/commit/becb444e861f23a9dcd9afb0d19e53e9e8739152))
+
+
+### Bug Fixes
+
+* run workspace web apps as a single container ([#2246](https://github.com/ssc-sp/datahub-portal/issues/2246)) ([c9e8aa4](https://github.com/ssc-sp/datahub-portal/commit/c9e8aa4ee850208f755d565ad8301d6506f50585))
+* Swapping text + buttons to the "small" size in the dashboard cards ([#2240](https://github.com/ssc-sp/datahub-portal/issues/2240)) ([ea3fc05](https://github.com/ssc-sp/datahub-portal/commit/ea3fc052926a2be09a7c94725a53b8c4e1c8baf3))
+* UI changes in the home page and workspace dashboard ([#2234](https://github.com/ssc-sp/datahub-portal/issues/2234)) ([f58db3b](https://github.com/ssc-sp/datahub-portal/commit/f58db3b94bc146775b50447a84c74e17a38e8859))
+* Updating CODEOWNERS ([#2235](https://github.com/ssc-sp/datahub-portal/issues/2235)) ([fde6252](https://github.com/ssc-sp/datahub-portal/commit/fde62521e1c686e95809d0486bd02ae858583d12))
+* web app environment variables reach the app, and images can come from a private registry ([#2248](https://github.com/ssc-sp/datahub-portal/issues/2248)) ([ad612ca](https://github.com/ssc-sp/datahub-portal/commit/ad612ca944215a275435a13f55feed03291ebd55))
+
 ## [10.5.1](https://github.com/ssc-sp/datahub-portal/compare/v10.5.0...v10.5.1) (2026-12-01)
 
 
