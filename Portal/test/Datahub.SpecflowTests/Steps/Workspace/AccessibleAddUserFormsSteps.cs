@@ -401,7 +401,7 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
         _externalForm.FindComponents<MudDatePicker>().Should().BeEmpty();
 
         var dateInput = _externalForm.FindComponent<GcdsDateInput>();
-        dateInput.Instance.Name.Should().Be("external-user-account-expiry");
+        dateInput.Instance.Name.Should().Be("external-user-role-expiry");
         dateInput.Instance.ValueExpression.Should().NotBeNull();
         dateInput.Instance.ValueExpression!.Body.NodeType.Should()
             .Be(System.Linq.Expressions.ExpressionType.MemberAccess);
@@ -440,7 +440,7 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
             {
                 FindButton(_externalForm, "Next").Instance.Disabled.Should().BeTrue();
                 _externalForm.FindComponent<GcdsDateInput>().Instance.ErrorMessage.Should()
-                    .Be("Account expiry date must be in the future");
+                    .Be("Role expiry date must be in the future");
             });
         }
 

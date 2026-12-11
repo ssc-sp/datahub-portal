@@ -11,13 +11,10 @@ using Datahub.Core.Model.Context;
 using Datahub.Core.Model.Datahub;
 using Datahub.Core.Model.Projects;
 using Datahub.Core.Utils;
-using Datahub.Infrastructure.Extensions;
-using Datahub.Infrastructure.Queues.Messages;
 using Datahub.Shared.Clients;
 using Datahub.Shared.Configuration;
 using Datahub.Shared.Entities;
 using Datahub.Shared.Entities.WorkspaceToolConfiguration;
-using MassTransit;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,19 +28,17 @@ namespace Datahub.Infrastructure.Services.WebApp
     {
         private readonly ArmClient _armClient;
         private readonly IAzureConfiguration _configuration;
-        private readonly ISendEndpointProvider _sendEndpointProvider;
         private readonly IDbContextFactory<DatahubProjectDBContext> _dbContextFactory;
         private readonly IKeyVaultUserService _keyVaultUserService;
         private readonly ILogger<WorkspaceWebAppManagementService> _logger;
 
         public WorkspaceWebAppManagementService(IAzureConfiguration portalConfiguration,
             [FromKeyedServices(SystemTokenCredentialServiceKeys.Infra)] ISystemTokenCredentialService infraTokenCredentialService,
-            IDbContextFactory<DatahubProjectDBContext> dbContextFactory, ISendEndpointProvider sendEndpointProvider,
+            IDbContextFactory<DatahubProjectDBContext> dbContextFactory,
             IKeyVaultUserService keyVaultUserService, ILogger<WorkspaceWebAppManagementService> logger)
         {
             _configuration = portalConfiguration;
             _dbContextFactory = dbContextFactory;
-            _sendEndpointProvider = sendEndpointProvider;
             _keyVaultUserService = keyVaultUserService;
             _logger = logger;
             _armClient = new ArmClient(infraTokenCredentialService.GetTokenCredential());
@@ -236,15 +231,7 @@ namespace Datahub.Infrastructure.Services.WebApp
 
                 foreach (var key in envVarKeys)
                 {
-                    if (appSettings.Properties.ContainsKey(key))
-                    {
-                        appSettings.Properties[key] = BuildSecretReference(keyVaultName, key);
-                    }
-                    else
-                    {
-                        var secretReference = BuildSecretReference(keyVaultName, key);
-                        appSettings.Properties.Add(key, secretReference);
-                    }
+                    appSettings.Properties[key] = BuildEnvironmentVariableReference(keyVaultName, key);
                 }
 
                 await webAppResource.UpdateApplicationSettingsAsync(appSettings);
@@ -319,22 +306,143 @@ namespace Datahub.Infrastructure.Services.WebApp
 
             var projectResource = await GetResource(context, workspaceAcronym);
             var inputJson = JsonSerializer.Deserialize<Dictionary<string, string>>(projectResource.InputJsonContent);
-            inputJson["app_service_framework"] = config.Framework;
-            inputJson["app_service_git_repo"] = config.GitRepo;
-            inputJson["app_service_git_repo_visibility"] = config.IsGitRepoPrivate.ToString();
-            inputJson["app_service_git_token_secret_name"] = config.GitTokenSecretName;
-            inputJson["app_service_compose_path"] = config.ComposePath;
-            var jsonObject = JsonSerializer.Serialize(inputJson);
-            projectResource.InputJsonContent = jsonObject;
+            inputJson = ApplyContainerConfiguration(inputJson, config);
+
+            if (config.IsPrivateImage)
+            {
+                await StoreRegistryCredentials(workspaceAcronym, config);
+            }
+
+            projectResource.InputJsonContent = JsonSerializer.Serialize(ApplyRegistryCredentialKeys(inputJson, config.IsPrivateImage));
 
             await context.SaveChangesAsync();
         }
 
+        /// <summary>
+        /// Saves new private registry credentials as workspace environment variables in the workspace Key Vault,
+        /// where the environment variables table also reads and updates them. An empty value keeps the saved one.
+        /// </summary>
+        private async Task StoreRegistryCredentials(string workspaceAcronym, AppServiceConfiguration config)
+        {
+            var credentials = new Dictionary<string, string?>
+            {
+                [WebAppContainer.RegistryUsernameAppSetting] = config.RegistryUsername?.Trim(),
+                [WebAppContainer.RegistryPasswordAppSetting] = config.RegistryPassword?.Trim()
+            };
+
+            foreach (var (key, value) in credentials)
+            {
+                if (!string.IsNullOrEmpty(value))
+                {
+                    await _keyVaultUserService.StoreOrUpdateSecret(workspaceAcronym,
+                        TerraformVariableExtraction.ToEnvironmentVariableSecretName(key), value);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adds the private registry credentials to the web app's environment variable keys for a private image,
+        /// or removes them for a public one.
+        /// </summary>
+        internal static Dictionary<string, string> ApplyRegistryCredentialKeys(Dictionary<string, string> inputJson, bool isPrivateImage)
+        {
+            var keys = inputJson.TryGetValue(TerraformVariableExtraction.EnvironmentVariableKeysKey, out var keysJson)
+                        && !string.IsNullOrWhiteSpace(keysJson)
+                ? JsonSerializer.Deserialize<List<string>>(keysJson) ?? []
+                : [];
+
+            var changed = false;
+            foreach (var key in WebAppContainer.RegistryCredentialAppSettings)
+            {
+                if (isPrivateImage && !keys.Contains(key))
+                {
+                    keys.Add(key);
+                    changed = true;
+                }
+                else if (!isPrivateImage)
+                {
+                    changed |= keys.Remove(key);
+                }
+            }
+
+            if (changed)
+            {
+                inputJson[TerraformVariableExtraction.EnvironmentVariableKeysKey] = JsonSerializer.Serialize(keys);
+            }
+
+            return inputJson;
+        }
+
+        /// <summary>
+        /// Writes the container image and port into the web app resource's input JSON and removes the keys that
+        /// older Docker Compose configurations saved.
+        /// </summary>
+        internal static Dictionary<string, string> ApplyContainerConfiguration(Dictionary<string, string>? inputJson, AppServiceConfiguration config)
+        {
+            inputJson ??= new Dictionary<string, string>();
+            foreach (var legacyKey in TerraformVariableExtraction.AppServiceLegacyKeys)
+            {
+                inputJson.Remove(legacyKey);
+            }
+
+            inputJson[TerraformVariableExtraction.AppServiceContainerImageKey] = config.ContainerImage.Trim();
+            inputJson[TerraformVariableExtraction.AppServiceContainerPortKey] = config.ContainerPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return inputJson;
+        }
+
+        /// <summary>
+        /// Deploys the configured image to the web app as a single container: sets the image, the registry and the
+        /// port, applies the workspace's environment variables and restarts the web app.
+        /// </summary>
         public async Task Configure(string workspaceAcronym, AppServiceConfiguration configuration)
         {
-            var message = new WorkspaceAppServiceConfigurationMessage(workspaceAcronym, configuration);
-            await _sendEndpointProvider.SendDatahubServiceBusMessage(
-                QueueConstants.WorkspaceAppServiceConfigurationQueueName, message);
+            if (!WebAppContainer.IsValidImage(configuration.ContainerImage))
+            {
+                throw new ArgumentException($"The container image '{configuration.ContainerImage}' is not valid.", nameof(configuration));
+            }
+
+            if (!WebAppContainer.IsValidPort(configuration.ContainerPort))
+            {
+                throw new ArgumentException($"The container port '{configuration.ContainerPort}' is not valid.", nameof(configuration));
+            }
+
+            if (string.IsNullOrWhiteSpace(configuration.Id))
+            {
+                throw new InvalidOperationException($"The web app for workspace {workspaceAcronym} is not provisioned.");
+            }
+
+            var image = configuration.ContainerImage.Trim();
+            var webAppResource = await GetWebAppAzureResource(configuration.Id);
+
+            var siteConfig = await webAppResource.GetWebSiteConfig().GetAsync();
+            await siteConfig.Value.UpdateAsync(new SiteConfigData
+            {
+                LinuxFxVersion = WebAppContainer.GetLinuxFxVersion(image)
+            });
+
+            var appSettings = await GetAzureAppSettings(configuration.Id);
+            appSettings.Properties[WebAppContainer.PortAppSetting] =
+                configuration.ContainerPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            appSettings.Properties[WebAppContainer.RegistryUrlAppSetting] = WebAppContainer.GetRegistryUrl(image);
+            if (!configuration.IsPrivateImage)
+            {
+                // A public image is pulled without credentials. For a private image, the restart below sets them
+                // as references to the workspace environment variables.
+                foreach (var key in WebAppContainer.RegistryCredentialAppSettings)
+                {
+                    appSettings.Properties[key] = string.Empty;
+                }
+            }
+
+            await webAppResource.UpdateApplicationSettingsAsync(appSettings);
+
+            _logger.LogInformation("Web app {WebAppId} of workspace {WorkspaceAcronym} set to run {Image} on port {Port}",
+                configuration.Id, workspaceAcronym, image, configuration.ContainerPort);
+
+            if (!await Restart(configuration.Id, workspaceAcronym))
+            {
+                throw new InvalidOperationException($"The web app for workspace {workspaceAcronym} was configured but did not restart.");
+            }
         }
 
         private async Task<WebSiteResource> GetWebAppAzureResource(string webAppId)
@@ -355,10 +463,12 @@ namespace Datahub.Infrastructure.Services.WebApp
             return response.Value;
         }
 
-        private static string BuildSecretReference(string keyVaultName, string secretName)
-        {
-            return $"@Microsoft.KeyVault(VaultName={keyVaultName};SecretName={secretName})";
-        }
+        /// <summary>
+        /// Returns the Key Vault reference for a web app environment variable. The secret is stored under
+        /// the Key Vault form of the key (<c>MY_KEY</c> is stored as <c>my-key</c>), as the environment variables table saves it.
+        /// </summary>
+        internal static string BuildEnvironmentVariableReference(string keyVaultName, string environmentVariableKey) =>
+            $"@Microsoft.KeyVault(VaultName={keyVaultName};SecretName={TerraformVariableExtraction.ToEnvironmentVariableSecretName(environmentVariableKey)})";
 
         public async Task<Project_Resources2> GetResource(DatahubProjectDBContext context, string workspaceAcronym)
         {

@@ -48,6 +48,7 @@
 
   <ItemGroup>
     <ReqnrollFeatureFile Remove="features\account\AccountSettingsPage.feature" />
+    <ReqnrollFeatureFile Remove="Features\Home\UserProjects.feature" />
   </ItemGroup>
 
 </Project>

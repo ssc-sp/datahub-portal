@@ -279,7 +279,8 @@ public class TerraformOutputHandlerTests
     {
         var project = new Datahub_Project()
         {
-            Project_Acronym_CD = "WEBAPP"
+            Project_Acronym_CD = "WEBAPP",
+            WebAppUrlRewritingEnabled = false
         };
 
         _context.Projects.Add(project);
@@ -343,6 +344,51 @@ public class TerraformOutputHandlerTests
         Assert.That(updatedProject, Is.Not.Null);
         Assert.That(updatedProject!.WebApp_URL, Is.EqualTo(webAppHostname.Value));
         Assert.That(updatedProject!.WebAppEnabled, Is.True);
+        Assert.That(updatedProject!.WebAppUrlRewritingEnabled, Is.True);
+    }
+
+    [TestCase(TerraformTemplate.AzureAppService)]
+    [TestCase(TerraformTemplate.AzureAppServiceEnhanced)]
+    public async Task ShouldKeepUrlRewritingChoiceWhenWebAppIsUpdated(string template)
+    {
+        var project = new Datahub_Project()
+        {
+            Project_Acronym_CD = "WEBAPPUPD",
+            WebAppUrlRewritingEnabled = false
+        };
+
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var currentPortalUser = new PortalUser
+        {
+            Email = "tst",
+            EntraUser = new() { GraphGuid = Guid.NewGuid().ToString(), PortalUser = null! },
+        };
+        _context.PortalUsers.Add(currentPortalUser);
+        await _context.SaveChangesAsync();
+
+        _context.Project_Resources2.Add(new Project_Resources2
+        {
+            Project = project,
+            RequestedBy = currentPortalUser,
+            ResourceType = TerraformTemplate.GetTerraformServiceType(template),
+            CreatedAt = DateTime.UtcNow.AddDays(-1)
+        });
+        await _context.SaveChangesAsync();
+
+        var outputVariables = JsonSerializer.Deserialize<Dictionary<string, TerraformOutputVariable>>(
+            TerraformOutputHelper.GetExpectedTerraformOutput(project),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        await _terraformOutputHandler.ProcessAzureWebApp(outputVariables!);
+
+        var updatedProject = await _context.Projects
+            .AsNoTracking()
+            .FirstAsync(p => p.Project_Acronym_CD == project.Project_Acronym_CD);
+
+        Assert.That(updatedProject.WebAppEnabled, Is.True);
+        Assert.That(updatedProject.WebAppUrlRewritingEnabled, Is.False);
     }
 
     [TestCase(TerraformTemplate.AzurePostgres)]

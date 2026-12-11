@@ -84,10 +84,8 @@ namespace Datahub.Portal.Components
             return value;
         }
 
-        private string ToKeyVaultName(string key)
-        {
-            return key.ToLower().Replace("_", "-");
-        }
+        private static string ToKeyVaultName(string key) =>
+            TerraformVariableExtraction.ToEnvironmentVariableSecretName(key);
 
         private void ToggleValues()
         {
