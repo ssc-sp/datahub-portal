@@ -69,10 +69,12 @@ jobs:
           mkdir -p "${output_directory}"
 
           for diagram in core-database metadata-database; do
+            # Produce a PNG up to 4,800 px on its longest side for readable zooming.
             mmdc \
               --input "${output_directory}/${diagram}.md" \
               --output "${output_directory}/${diagram}.png" \
               --backgroundColor white \
+              --size 2400 \
               --scale 2
 
             # Mermaid CLI numbers images extracted from Markdown, even for one diagram.
