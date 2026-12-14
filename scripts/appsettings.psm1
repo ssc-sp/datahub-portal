@@ -395,6 +395,57 @@ variable "$varName" {
 	}
 }
 
+function Export-LaunchSettings {
+    param(
+        [ValidateSet("test", "dev", "int", "poc")]
+        [string]$Environment = "dev",
+        [string]$SourceFile,
+        [string]$TargetFile
+    )
+
+    $propertiesPath = Join-Path (Split-Path -Parent $PSScriptRoot) "Portal/src/Datahub.Portal/Properties"
+    if ([string]::IsNullOrWhiteSpace($SourceFile)) {
+        $SourceFile = Join-Path $propertiesPath "launchSettings.template.json"
+    }
+    if ([string]::IsNullOrWhiteSpace($TargetFile)) {
+        $TargetFile = Join-Path $propertiesPath "launchSettings.json"
+    }
+    if (-not (Test-Path -LiteralPath $SourceFile -PathType Leaf)) {
+        throw "Launch settings template not found: $SourceFile"
+    }
+    if (-not (Connect-FSDHAzure)) {
+        throw "Unable to connect to Azure. Launch settings were not generated."
+    }
+
+    $template = Get-Content -LiteralPath $SourceFile -Raw
+    $template = $template.Replace('$Environment', $Environment)
+    $launchSettings = $template | ConvertFrom-Json -AsHashtable
+    $environmentVariables = $launchSettings.profiles.'Console Portal (Development DevDB)'.environmentVariables
+    if ($null -eq $environmentVariables) {
+        throw "The Console Portal (Development DevDB) profile is missing from $SourceFile."
+    }
+
+    foreach ($key in @(
+        "ConnectionStrings__datahub_mssql_project",
+        "ConnectionStrings__datahub_mssql_metadata"
+    )) {
+        if (-not $environmentVariables.ContainsKey($key)) {
+            throw "Required launch setting '$key' is missing from $SourceFile."
+        }
+        $environmentVariables[$key] = Read-AllSecrets $environmentVariables[$key]
+        if ([string]::IsNullOrWhiteSpace($environmentVariables[$key])) {
+            throw "Secret value for launch setting '$key' is null or empty."
+        }
+    }
+
+    $targetDirectory = Split-Path -Parent $TargetFile
+    if ($targetDirectory -and -not (Test-Path -LiteralPath $targetDirectory -PathType Container)) {
+        New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
+    }
+    $launchSettings | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $TargetFile -Encoding utf8
+    Write-Output "Wrote launch settings to $TargetFile"
+}
+
 function Read-AllSecrets($value)
 {
     $vaultName = $null
@@ -646,4 +697,4 @@ function Install-RequiredModules
     }
 }
 
-Export-ModuleMember -Function Export-Settings, ConvertFrom-HashTable, Find-InfraRepo, Read-SecureString, Read-VaultSecret, Install-RequiredModules, Connect-FSDHAzure, Get-FSDHKeyVaultName
+Export-ModuleMember -Function Export-Settings, Export-LaunchSettings, ConvertFrom-HashTable, Find-InfraRepo, Read-SecureString, Read-VaultSecret, Install-RequiredModules, Connect-FSDHAzure, Get-FSDHKeyVaultName
