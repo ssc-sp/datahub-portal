@@ -203,11 +203,11 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
         await EnterEntraEmailAsync("test.user@example.gc.ca");
     }
 
-    [When("the nonexistent Entra user email {string} is entered")]
-    public async Task WhenTheNonexistentEntraUserEmailIsEntered(string email)
+    [When("the unregistered GC user email {string} is entered")]
+    public async Task WhenTheUnregisteredGcUserEmailIsEntered(string email)
     {
         ArgumentNullException.ThrowIfNull(_graphService);
-        _graphService.GetUsersListAsync(email, Arg.Any<CancellationToken>())
+        _graphService.GetUsersListAsync(email.Trim(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<string, GraphUser>());
 
         await EnterEntraEmailAsync(email);
@@ -255,6 +255,17 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
         _entraForm.Markup.Should().Contain("Test User");
     }
 
+    [Then("the Entra role step is displayed for the new user {string}")]
+    public void ThenTheEntraRoleStepIsDisplayedForTheNewUser(string email)
+    {
+        ArgumentNullException.ThrowIfNull(_entraForm);
+        var stepper = _entraForm.FindComponent<GcdsStepper>();
+        stepper.Instance.CurrentStep.Should().Be(2);
+        stepper.Markup.Should().Contain("Select the user's role");
+        _entraForm.FindComponent<GcdsSelect>().Instance.Id.Should().Be("entra-user-role");
+        _entraForm.Markup.Should().Contain(email);
+    }
+
     [When("the Entra user's role is changed to Collaborator")]
     public async Task WhenTheEntraUsersRoleIsChangedToCollaborator()
     {
@@ -287,6 +298,17 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
         _entraForm.Markup.Should().Contain("Collaborator");
     }
 
+    [Then("the new Entra user {string} and role are shown for review")]
+    public void ThenTheNewEntraUserAndRoleAreShownForReview(string email)
+    {
+        ArgumentNullException.ThrowIfNull(_entraForm);
+        var stepper = _entraForm.FindComponent<GcdsStepper>();
+        stepper.Instance.CurrentStep.Should().Be(3);
+        stepper.Markup.Should().Contain("Review and confirm");
+        _entraForm.Markup.Should().Contain(email);
+        _entraForm.Markup.Should().Contain("Collaborator");
+    }
+
     [When("the Entra add-user form is submitted")]
     public async Task WhenTheEntraAddUserFormIsSubmitted()
     {
@@ -305,6 +327,26 @@ public class AccessibleAddUserFormsSteps : BunitTestSteps, IDisposable
             Arg.Is<List<ProjectUserAddEntraUserCommand>>(users =>
                 users.Count == 1
                 && users[0].Email == "test.user@example.gc.ca"
+                && users[0].GraphGuid == "graph-user-id"
+                && users[0].DisplayName == "Test User"
+                && users[0].PortalUser != null
+                && users[0].RoleId == (int)Project_Role.RoleNames.Collaborator),
+            "7");
+        _entraFormCompleted.Should().BeTrue();
+    }
+
+    [Then("the new GC user {string} is submitted for enrollment")]
+    public void ThenTheNewGcUserIsSubmittedForEnrollment(string email)
+    {
+        ArgumentNullException.ThrowIfNull(_projectUserManagementService);
+        _projectUserManagementService.Received(1).ProcessProjectUserCommandsAsync(
+            Arg.Is<List<ProjectUserUpdateCommand>>(updates => updates.Count == 0),
+            Arg.Is<List<ProjectUserAddEntraUserCommand>>(users =>
+                users.Count == 1
+                && users[0].Email == email
+                && users[0].GraphGuid == ProjectUserAddEntraUserCommand.NEW_USER_GUID
+                && users[0].DisplayName == email
+                && users[0].PortalUser == null
                 && users[0].RoleId == (int)Project_Role.RoleNames.Collaborator),
             "7");
         _entraFormCompleted.Should().BeTrue();

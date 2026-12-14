@@ -221,27 +221,24 @@
             var user = existingUsers.Values.FirstOrDefault(candidate =>
                 candidate.Mail.Equals(search, StringComparison.OrdinalIgnoreCase));
 
-            if (user is null || string.IsNullOrWhiteSpace(user.Id))
-            {
-                ShowError(NotValidEmailError);
-                return false;
-            }
-
             if (CurrentProjectUsers.Any(projectUser =>
-                    projectUser.PortalUser.Email.Equals(user.Mail, StringComparison.OrdinalIgnoreCase)))
+                    projectUser.PortalUser.Email.Equals(search, StringComparison.OrdinalIgnoreCase)))
             {
                 ShowError(UserExistsError);
                 return false;
             }
 
+            var existingEntraUser = user is not null && !string.IsNullOrWhiteSpace(user.Id);
             _errorMessage = string.Empty;
             _command = new ProjectUserAddEntraUserCommand
             {
                 ProjectAcronym = ProjectAcronym,
-                GraphGuid = user.Id,
-                Email = user.Mail,
-                DisplayName = user.DisplayName,
-                PortalUser = await _userInformationService.GetEntraUserAsync(user.Id)
+                GraphGuid = existingEntraUser ? user!.Id : ProjectUserAddEntraUserCommand.NEW_USER_GUID,
+                Email = existingEntraUser ? user!.Mail : search,
+                DisplayName = existingEntraUser ? user!.DisplayName : search,
+                PortalUser = existingEntraUser
+                    ? await _userInformationService.GetEntraUserAsync(user!.Id)
+                    : null
             };
             _userSearch = search;
             return true;
