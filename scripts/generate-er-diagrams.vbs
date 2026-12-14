@@ -9,4 +9,15 @@ repositoryRoot = fileSystem.GetParentFolderName(scriptDirectory)
 powerShellScript = fileSystem.BuildPath(scriptDirectory, "generate-er-diagrams.ps1")
 
 objShell.CurrentDirectory = repositoryRoot
-objShell.Run "powershell -NoExit -ExecutionPolicy Bypass -File " & Chr(34) & powerShellScript & Chr(34)
+
+includeEntityDocs = MsgBox( _
+    "Also generate the individual entity documentation?", _
+    vbYesNo + vbQuestion, _
+    "Generate ER Diagrams")
+
+command = "powershell -NoExit -ExecutionPolicy Bypass -File " & Chr(34) & powerShellScript & Chr(34)
+If includeEntityDocs = vbYes Then
+    command = command & " -IncludeEntityDocs"
+End If
+
+objShell.Run command
