@@ -19,12 +19,8 @@ public class DatahubProjectConfiguration : IEntityTypeConfiguration<Datahub_Proj
             .HasMaxLength(50)
             .IsRequired()
             .HasConversion(
-                v => v == ClassificationType.ProtectedA ? "Protected A"
-                   : v == ClassificationType.ProtectedB ? "Protected B"
-                   : "Unclassified",
-                v => v == "Protected A" ? ClassificationType.ProtectedA
-                   : v == "Protected B" ? ClassificationType.ProtectedB
-                   : ClassificationType.Unclassified);
+                v => v == ClassificationType.ProtectedA ? "Protected A" : v == ClassificationType.ProtectedB ? "Protected B" : "Unclassified",
+                v => v == "Protected A" ? ClassificationType.ProtectedA : v == "Protected B" ? ClassificationType.ProtectedB : ClassificationType.Unclassified);
 
         // builder.HasOne(e => e.DatahubAzureSubscription)
         //     .WithMany(s => s.Workspaces)

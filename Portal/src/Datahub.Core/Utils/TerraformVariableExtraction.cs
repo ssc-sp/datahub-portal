@@ -130,11 +130,12 @@ public static class TerraformVariableExtraction
         var appServiceContainerImage = ExtractStringVariable(
             projectResource?.InputJsonContent,
             AppServiceContainerImageKey, true) ?? string.Empty;
-        var appServiceContainerPort = int.TryParse(
+        var hasValidAppServiceContainerPort = int.TryParse(
             ExtractStringVariable(
                 projectResource?.InputJsonContent,
                 AppServiceContainerPortKey),
-            out var port) && WebAppContainer.IsValidPort(port)
+            out var port) && WebAppContainer.IsValidPort(port);
+        var appServiceContainerPort = hasValidAppServiceContainerPort
             ? port
             : WebAppContainer.DefaultPort;
         // Web apps configured before single containers saved a Docker Compose file path and no image.
