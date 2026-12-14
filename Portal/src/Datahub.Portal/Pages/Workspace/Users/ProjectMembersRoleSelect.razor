@@ -70,8 +70,8 @@
 
 	protected override async Task OnParametersSetAsync()
 	{
-		_projectRoles = Project_Role.GetAll().ToList();
-		// do not show external roles if gccf feature is disabled
+		var gccfEnabled = await _featureManager.IsEnabledAsync(Features.GCCF_Feature);
+		_projectRoles = Project_Role.GetAll().Where(r => !r.IsExternalRole).ToList();
 		_removeRole = _projectRoles.First(r => r.Id == (int)Project_Role.RoleNames.Removed);
         _currentRole = _projectRoles.FirstOrDefault(r => r.Id == InitialValue);
     }

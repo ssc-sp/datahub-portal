@@ -124,7 +124,7 @@
 
     private readonly EmailAddressAttribute _emailValidator = new();
     private readonly List<Project_Role> _projectRoles = Project_Role.GetAll()
-        .Where(role => role.Id is not ((int)Project_Role.RoleNames.Removed
+        .Where(role => !role.IsExternalRole && role.Id is not ((int)Project_Role.RoleNames.Removed
             or (int)Project_Role.RoleNames.WorkspaceLead
             or (int)Project_Role.RoleNames.DisabledUser))
         .ToList();
