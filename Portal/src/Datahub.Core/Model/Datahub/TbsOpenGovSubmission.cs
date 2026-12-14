@@ -143,7 +143,7 @@ namespace Datahub.Core.Model.Datahub
         /// Gets a value indicating whether IMSO approval has been granted, based on linked files and approval date.
         /// </summary>
         [NotMapped]
-        public bool ImsoApproved => Files?.Any(f => f.FilePurpose == IMSO_APPROVAL_FILE_TYPE) ?? false &&
+        public bool ImsoApproved => (Files?.Any(f => f.FilePurpose == IMSO_APPROVAL_FILE_TYPE) ?? false) &&
             OpenDataPublishingUtils.IsDateSetAndPassed(ImsoApprovedDate);
 
         /// <summary>

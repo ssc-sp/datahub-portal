@@ -18,37 +18,37 @@ namespace Datahub.Core.Utils
         public static OpenDataPublishingStepStatus<TbsOpenGovSubmission.ProcessSteps> CheckStepStatus(TbsOpenGovSubmission submission, TbsOpenGovSubmission.ProcessSteps step) =>
         step switch
         {
-            TbsOpenGovSubmission.ProcessSteps.AwaitingMetadata => submission.MetadataComplete ?
-                OpenDataPublishingUtils.Complete(step) :
-                OpenDataPublishingUtils.Incomplete(step),
-            TbsOpenGovSubmission.ProcessSteps.AwaitingApprovalCriteria => OpenDataPublishingUtils.IsDateSetAndPassed(submission.OpenGovCriteriaMetDate) ?
-                OpenDataPublishingUtils.Complete(step) :
-                OpenDataPublishingUtils.Incomplete(step),
+            TbsOpenGovSubmission.ProcessSteps.AwaitingMetadata => submission.MetadataComplete
+                ? OpenDataPublishingUtils.Complete(step)
+                : OpenDataPublishingUtils.Incomplete(step),
+            TbsOpenGovSubmission.ProcessSteps.AwaitingApprovalCriteria => OpenDataPublishingUtils.IsDateSetAndPassed(submission.OpenGovCriteriaMetDate)
+                ? OpenDataPublishingUtils.Complete(step)
+                : OpenDataPublishingUtils.Incomplete(step),
             TbsOpenGovSubmission.ProcessSteps.AwaitingFiles => DetermineAwaitingFilesStatus(submission),
-            TbsOpenGovSubmission.ProcessSteps.CheckingDataQuality => submission.LocalDQCheckPassed ?
-                OpenDataPublishingUtils.Complete(step) :
-                submission.LocalDQCheckStarted ?
-                    OpenDataPublishingUtils.Incomplete(step) :
-                    OpenDataPublishingUtils.NotStarted(step),
+            TbsOpenGovSubmission.ProcessSteps.CheckingDataQuality => submission.LocalDQCheckPassed
+                ? OpenDataPublishingUtils.Complete(step)
+                : submission.LocalDQCheckStarted
+                    ? OpenDataPublishingUtils.Incomplete(step)
+                    : OpenDataPublishingUtils.NotStarted(step),
             TbsOpenGovSubmission.ProcessSteps.Uploading => DetermineFileUploadStatus(submission),
-            TbsOpenGovSubmission.ProcessSteps.AwaitingRemoteDqCheck => submission.OpenGovDQCheckPassed ?
-                OpenDataPublishingUtils.Complete(step) :
-                OpenDataPublishingUtils.IsDateSetAndPassed(submission.InitialOpenGovSubmissionDate) ?
-                    OpenDataPublishingUtils.Incomplete(step) :
-                    OpenDataPublishingUtils.NotStarted(step),
-            TbsOpenGovSubmission.ProcessSteps.AwaitingImsoApproval => submission.ImsoApproved ?
-                OpenDataPublishingUtils.Complete(step) :
-                submission.ImsoApprovalRequested || CheckStepStatus(submission, TbsOpenGovSubmission.ProcessSteps.AwaitingRemoteDqCheck).Completed ?
-                    OpenDataPublishingUtils.Incomplete(step) :
-                    OpenDataPublishingUtils.NotStarted(step),
-            TbsOpenGovSubmission.ProcessSteps.Publishing => OpenDataPublishingUtils.IsDateSetAndPassed(submission.OpenGovPublicationDate) ?
-                OpenDataPublishingUtils.Complete(step) :
-                CheckStepStatus(submission, TbsOpenGovSubmission.ProcessSteps.AwaitingImsoApproval).Completed ?
-                    OpenDataPublishingUtils.Incomplete(step) :
-                    OpenDataPublishingUtils.NotStarted(step),
-            TbsOpenGovSubmission.ProcessSteps.Published => OpenDataPublishingUtils.IsDateSetAndPassed(submission.OpenGovPublicationDate) ?
-                OpenDataPublishingUtils.Complete(step) :
-                OpenDataPublishingUtils.NotStarted(step),
+            TbsOpenGovSubmission.ProcessSteps.AwaitingRemoteDqCheck => submission.OpenGovDQCheckPassed
+                ? OpenDataPublishingUtils.Complete(step)
+                : OpenDataPublishingUtils.IsDateSetAndPassed(submission.InitialOpenGovSubmissionDate)
+                    ? OpenDataPublishingUtils.Incomplete(step)
+                    : OpenDataPublishingUtils.NotStarted(step),
+            TbsOpenGovSubmission.ProcessSteps.AwaitingImsoApproval => submission.ImsoApproved
+                ? OpenDataPublishingUtils.Complete(step)
+                : submission.ImsoApprovalRequested || CheckStepStatus(submission, TbsOpenGovSubmission.ProcessSteps.AwaitingRemoteDqCheck).Completed
+                    ? OpenDataPublishingUtils.Incomplete(step)
+                    : OpenDataPublishingUtils.NotStarted(step),
+            TbsOpenGovSubmission.ProcessSteps.Publishing => OpenDataPublishingUtils.IsDateSetAndPassed(submission.OpenGovPublicationDate)
+                ? OpenDataPublishingUtils.Complete(step)
+                : CheckStepStatus(submission, TbsOpenGovSubmission.ProcessSteps.AwaitingImsoApproval).Completed
+                    ? OpenDataPublishingUtils.Incomplete(step)
+                    : OpenDataPublishingUtils.NotStarted(step),
+            TbsOpenGovSubmission.ProcessSteps.Published => OpenDataPublishingUtils.IsDateSetAndPassed(submission.OpenGovPublicationDate)
+                ? OpenDataPublishingUtils.Complete(step)
+                : OpenDataPublishingUtils.NotStarted(step),
             _ => OpenDataPublishingUtils.NotStarted(step),
         };
 
@@ -111,9 +111,9 @@ namespace Datahub.Core.Utils
             if (files.Count < 1)
             {
                 // no files => not started, unless criteria is met
-                return CheckStepStatus(submission, TbsOpenGovSubmission.ProcessSteps.AwaitingMetadata).Completed ?
-                    OpenDataPublishingUtils.Incomplete(TbsOpenGovSubmission.ProcessSteps.AwaitingFiles) :
-                    OpenDataPublishingUtils.NotStarted(TbsOpenGovSubmission.ProcessSteps.AwaitingFiles);
+                return CheckStepStatus(submission, TbsOpenGovSubmission.ProcessSteps.AwaitingMetadata).Completed
+                    ? OpenDataPublishingUtils.Incomplete(TbsOpenGovSubmission.ProcessSteps.AwaitingFiles)
+                    : OpenDataPublishingUtils.NotStarted(TbsOpenGovSubmission.ProcessSteps.AwaitingFiles);
             }
             else if (!requiredPurposes.Except(files.Select(f => f.FilePurpose)).Any() && requiredFiles.All(f => f.UploadStatus != OpenDataPublishFileUploadStatus.NotStarted))
             {
