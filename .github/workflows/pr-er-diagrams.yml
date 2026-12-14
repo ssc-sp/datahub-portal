@@ -10,6 +10,7 @@ on:
       - ".github/workflows/pr-er-diagrams.yml"
       - ".config/dotnet-tools.json"
       - "scripts/generate-er-diagrams.ps1"
+      - "scripts/mermaid-puppeteer-config.json"
       - "Portal/src/Datahub.Core/Model/**"
       - "Portal/src/Datahub.Core/Migrations/**"
       - "Portal/src/Datahub.Core/Datahub.Core.csproj"
@@ -73,6 +74,7 @@ jobs:
             mmdc \
               --input "${output_directory}/${diagram}.md" \
               --output "${output_directory}/${diagram}.png" \
+              --puppeteerConfigFile scripts/mermaid-puppeteer-config.json \
               --backgroundColor white \
               --size 2400 \
               --scale 2
