@@ -21,6 +21,7 @@ foreach ($env in $Environment) {
     Write-Host "`n** Exporting Portal settings in $env`n"
     if (-not $SkipAppSettings) {
         Export-Settings -ProjectFolder "./Portal/src/Datahub.Portal" -SourceFile "./Portal/template.settings.json" -Target AppSettings -Environment $env -TargetFile "appsettings.json"
+        Export-LaunchSettings -Environment $env
     }
     if (-not $SkipTests) {
         Export-Settings -ProjectFolder "./Portal/test/Datahub.SpecflowTests" -SourceFile "./Portal/template.settings.json" -Target AppSettings -Environment dev -TargetFile "appsettings.test.json"

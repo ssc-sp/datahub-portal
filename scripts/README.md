@@ -50,6 +50,10 @@ After installing the required modules, you can use the DataHub Portal scripts:
 # Generate all settings for development environment
 ./gen-all-settings.ps1 -Environment dev
 
+# Generate only the local launch settings file
+Import-Module ./scripts/appsettings.psm1
+Export-LaunchSettings -Environment dev
+
 # Export specific project settings
 Import-Module ./scripts/appsettings.psm1
 Export-Settings -ProjectFolder "./Portal/src/Datahub.Portal" -SourceFile "./Portal/template.settings.json" -Target AppSettings -Environment dev
@@ -81,6 +85,10 @@ Main function for exporting configuration settings from templates to various tar
 - `ProjectFolder` - Project folder path (required for AppSettings and Function targets)
 - `TfFile` - Terraform file path (required for Terraform target)
 - `TargetFile` - Custom target file name (optional)
+
+### Export-LaunchSettings
+
+Generates `Portal/src/Datahub.Portal/Properties/launchSettings.json` from its template, resolving the project and metadata SQL connection strings from Key Vault. The `Environment` parameter selects the environment embedded in Key Vault names; it defaults to `dev`. The source and target paths can be overridden with `SourceFile` and `TargetFile`.
 
 ## Troubleshooting
 
