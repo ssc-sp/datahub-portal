@@ -22,16 +22,15 @@ The forms used to add workspace users should be part of the page and usable with
         When the Entra add-user form is submitted
         Then the Entra user is submitted as a Collaborator
 
-    Scenario Outline: A nonexistent Entra user cannot be added
+    Scenario: A valid GC user who is not in Entra can be added
         Given the Entra add-user form is rendered
-        When the nonexistent Entra user email "<email>" is entered
-        Then the invalid GC email error is displayed
-        And the Entra form remains on the email step
-
-        Examples:
-            | email            |
-            | user@hi.gc.ca    |
-            | a@ssc-spc.gc.ca  |
+        When the unregistered GC user email "  a@ssc-spc.GC.CA  " is entered
+        Then the Entra role step is displayed for the new user "a@ssc-spc.GC.CA"
+        When the Entra user's role is changed to Collaborator
+        And the Entra add-user form advances to review
+        Then the new Entra user "a@ssc-spc.GC.CA" and role are shown for review
+        When the Entra add-user form is submitted
+        Then the new GC user "a@ssc-spc.GC.CA" is submitted for enrollment
 
     Scenario Outline: An invalid GC email is rejected before searching Entra ID
         Given the Entra add-user form is rendered
