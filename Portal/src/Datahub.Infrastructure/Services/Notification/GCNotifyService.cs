@@ -225,23 +225,30 @@ public class GCNotifyService : IGCNotifyService
     public string GetTemplateId(string templateName, string mappingsJson)
     {
         _logger.LogDebug("Resolving template id for templateName={TemplateName}", templateName);
+        return ResolveTemplateId(templateName, mappingsJson);
+    }
+
+    internal static string ResolveTemplateId(string templateName, string mappingsJson)
+    {
+        if (string.IsNullOrWhiteSpace(mappingsJson))
+        {
+            throw new InvalidOperationException("GC Notify template mappings in docs/gcnotify-mappings.json are empty.");
+        }
 
         try
         {
             var mappings = JsonSerializer.Deserialize<Dictionary<string, string>>(mappingsJson);
-            if (mappings != null && mappings.TryGetValue(templateName, out var templateId))
+            if (mappings != null && mappings.TryGetValue(templateName, out var templateId) &&
+                !string.IsNullOrWhiteSpace(templateId))
             {
-                _logger.LogInformation("Template resolved. templateName={TemplateName} templateId={TemplateId}", templateName, templateId);
                 return templateId;
             }
 
-            _logger.LogError("Template not found in mappings. templateName={TemplateName}", templateName);
-            throw new KeyNotFoundException($"Template '{templateName}' not found in mappings.");
+            throw new KeyNotFoundException($"Template '{templateName}' is missing or empty in docs/gcnotify-mappings.json.");
         }
         catch (JsonException ex)
         {
-            _logger.LogError(ex, "Failed to deserialize template mappings JSON.");
-            throw;
+            throw new InvalidOperationException("Invalid GC Notify template mappings in docs/gcnotify-mappings.json.", ex);
         }
     }
 
