@@ -25,7 +25,13 @@
         }
         else
         {
-          <ToolBeingProvisionedButton />
+            @if (Project?.Data_Sensitivity == Datahub.Metadata.Model.ClassificationType.ProtectedB)
+            {
+                <GcdsText MarginTop="0" MarginBottom="20">
+                    @Localizer["Please note that Databricks connectivity to storage accounts requires approval and can take up to 5 days"]
+                </GcdsText>
+            }
+            <ToolBeingProvisionedButton />
         }
       </div>
     </MudStack>

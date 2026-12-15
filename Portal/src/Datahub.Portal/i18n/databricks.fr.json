@@ -16,5 +16,6 @@
   "This is the compute node for general purpose Databricks tasks.": "Ceci est le nœud de calcul pour les tâches Databricks à usage général.",
   "This node type is tuned for machine learning tasks. It may incur higher usage costs than the general purpose tier.": "Ce type de nœud est optimisé pour les tâches d'apprentissage machine. Il peut entraîner des coûts d'utilisation plus élevés que le niveau à usage général.",
   "{0} - {1} vCPUs, {2} RAM, GPU(s): {3}, {4}": "{0} - {1} vCPU, {2} RAM, GPU: {3}, {4}",
-  "~ {0:C2} to {1:C2}/hour, depending on usage": "~ {0:C2} à {1:C2}/heure, selon l'utilisation"
+  "~ {0:C2} to {1:C2}/hour, depending on usage": "~ {0:C2} à {1:C2}/heure, selon l'utilisation",
+  "Please note that Databricks connectivity to storage accounts requires approval and can take up to 5 days": "Veuillez noter que la connexion de Databricks aux comptes de stockage nécessite une approbation et peut prendre jusqu'à 5 jours"
 }
