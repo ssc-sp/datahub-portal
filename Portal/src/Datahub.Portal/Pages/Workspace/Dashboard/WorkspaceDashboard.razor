@@ -23,10 +23,6 @@
     <MudItem xs="12" sm="8">
         <WorkspaceInfo WorkspaceAcronym="@WorkspaceAcronym"
                     ElevatedWorkspaceAccessEnabled="@ElevatedWorkspaceAccessEnabled"/>
-        <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.DatahubApprover">
-            <ApproverActionsCard WorkspaceAcronym="@WorkspaceAcronym"
-                                ElevatedWorkspaceAccessEnabled="@ElevatedWorkspaceAccessEnabled"/>
-        </DatahubAuthView>
         @if (!_isDeleted)
         {
             <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.AllWorkspaceUsers" ProjectAcronym="@WorkspaceAcronym"
@@ -109,6 +105,10 @@
                 </NotAuthorized>
             </DatahubAuthView>
         }
+        <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.DatahubApprover">
+            <ApproverActionsCard WorkspaceAcronym="@WorkspaceAcronym"
+                                ElevatedWorkspaceAccessEnabled="@ElevatedWorkspaceAccessEnabled"/>
+        </DatahubAuthView>
     </MudItem>
     <MudItem xs="12" sm="4">
         @if (!_isDeleted)
@@ -173,8 +173,8 @@
             .FirstAsync(w => w.Project_Acronym_CD == WorkspaceAcronym);
         _workspaceCBR = _project.ParentGCHostingBudget?.CBRID;
         _resources = _project.Resources
-            .Where(r => !TerraformTemplate.WorkspaceTemplateServiceTypes.Contains(r.ResourceType))
-            .OrderBy(r => r.ResourceType)
+            .OrderBy(GetCardOrder)
+            .ThenBy(r => r.ResourceType)
             .ToList();
 
         _isProtectedB = _project.Resources.Any(
@@ -183,6 +183,31 @@
         _isDeleted = _project.IsDeleted;
         _projectRepositories = await _databricksApiService.ListDisplayedWorkspaceRepositoriesAsync(WorkspaceAcronym);
         _latestWorkspaceVersion = await _workspaceVersionService.GetLatestVersionAsync();
+    }
+
+    private static int GetCardOrder(Project_Resources2 resource)
+    {
+        if (TerraformTemplate.WorkspaceTemplateServiceTypes.Contains(resource.ResourceType))
+        {
+            return 0;
+        }
+
+        if (TerraformTemplate.AzureDatabricksServiceTypes.Contains(resource.ResourceType))
+        {
+            return 1;
+        }
+
+        if (TerraformTemplate.AzurePostgresServiceTypes.Contains(resource.ResourceType))
+        {
+            return 2;
+        }
+
+        if (TerraformTemplate.AzureAppServiceServiceTypes.Contains(resource.ResourceType))
+        {
+            return 3;
+        }
+
+        return int.MaxValue;
     }
 
     private string ParseResourceType(string resourceType)

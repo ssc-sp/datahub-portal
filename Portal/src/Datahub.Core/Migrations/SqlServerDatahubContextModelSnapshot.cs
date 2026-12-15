@@ -17,7 +17,7 @@ namespace Datahub.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -907,6 +907,78 @@ namespace Datahub.Core.Migrations
                     b.ToTable("SelfRegistrationDetails", (string)null);
                 });
 
+            modelBuilder.Entity("Datahub.Core.Model.PipelineMonitoring.PipelineObservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Environment")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTime>("ObservedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("RunId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("SourceChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Organization", "ProjectId", "Environment", "DefinitionId", "Kind", "ObservedAtUtc");
+
+                    b.HasIndex("Organization", "ProjectId", "Environment", "DefinitionId", "RunId", "ObservedAtUtc");
+
+                    b.ToTable("PipelineObservations", (string)null);
+                });
+
+            modelBuilder.Entity("Datahub.Core.Model.PipelineMonitoring.PipelineObservationWorkspace", b =>
+                {
+                    b.Property<Guid>("ObservationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Acronym")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("ObservationId", "Acronym");
+
+                    b.HasIndex("Acronym", "ObservationId");
+
+                    b.ToTable("PipelineObservationWorkspaces", (string)null);
+                });
+
             modelBuilder.Entity("Datahub.Core.Model.Projects.Datahub_Project", b =>
                 {
                     b.Property<int>("Project_ID")
@@ -1456,6 +1528,9 @@ namespace Datahub.Core.Migrations
                     b.Property<int>("Project_ID")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("RoleExpiryDate")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int?>("RoleId")
                         .HasColumnType("int");
 
@@ -1533,6 +1608,9 @@ namespace Datahub.Core.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<byte>("Classification")
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("Nickname")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -1553,6 +1631,9 @@ namespace Datahub.Core.Migrations
                         .HasColumnType("nvarchar(36)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId")
+                        .IsUnique();
 
                     b.ToTable("AzureSubscriptions", (string)null);
                 });
@@ -2036,11 +2117,17 @@ namespace Datahub.Core.Migrations
                     b.Property<int>("Project_ID")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("ReactivationAccountExpiry")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("Request_DT")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int>("Requested_RoleId")
                         .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("RoleExpiryDate")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<byte[]>("Timestamp")
                         .IsConcurrencyToken()
@@ -2304,6 +2391,15 @@ namespace Datahub.Core.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Datahub.Core.Model.PipelineMonitoring.PipelineObservationWorkspace", b =>
+                {
+                    b.HasOne("Datahub.Core.Model.PipelineMonitoring.PipelineObservation", null)
+                        .WithMany("Workspaces")
+                        .HasForeignKey("ObservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Datahub.Core.Model.Projects.Datahub_Project", b =>
@@ -2645,6 +2741,11 @@ namespace Datahub.Core.Migrations
             modelBuilder.Entity("Datahub.Core.Model.Onboarding.GCHostingWorkspaceDetails", b =>
                 {
                     b.Navigation("WorkspacesInBudget");
+                });
+
+            modelBuilder.Entity("Datahub.Core.Model.PipelineMonitoring.PipelineObservation", b =>
+                {
+                    b.Navigation("Workspaces");
                 });
 
             modelBuilder.Entity("Datahub.Core.Model.Projects.Datahub_Project", b =>

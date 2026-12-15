@@ -6,23 +6,24 @@
 @using Datahub.Core.Model.Achievements
 @using Datahub.Core.Model.Projects
 @using Datahub.Core.Model.Users
+@using GcdsWrapper.Blazor
 @inject IMSGraphService _msGraphService
 @inject IUserEnrollmentService _userEnrollmentService
 @inject IUserInformationService _userInformationService
 @inject IDbContextFactory<DatahubProjectDBContext> _dbFactory
 @inject ILogger<ManageExternalUserDialog> _logger
+@inject IExternalUserInvitationService _externalUserInvitationService
 
 <MudDialog Style="min-width: 40vw; max-width: 75vw;">
     <DialogContent>
         <MudStack>
-            @if (SelectedExternalUser.PortalUser.ExternalUser.UserDeactivatedAt is not null)
+            @if (_isDeactivated)
             {
-                //IsDateDisabledFunc="@((DateTime dt) => (dt < DateTime.Today))"
-                <DHIcon Icon="Icons.Material.Outlined.Warning" Color="Color.Warning"/>
-                <MudText>@Localizer["User has been deactivated"]</MudText>
-                <MudText>@Localizer["Reason:"]</MudText>
-                <MudText>@Localizer[SelectedExternalUser.PortalUser.ExternalUser.DeactivationReason]</MudText>
-
+                <MudStack AlignItems="AlignItems.Center" Class="mt-4" Style="width: 100%">
+                    <DHIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Size="Size.Medium"/>
+                    <MudText Typo="Typo.h5">@Localizer["User has been deactivated"]</MudText>
+                    <MudText Typo="Typo.h6">@Localizer["Reason:"] @Localizer[SelectedExternalUser.PortalUser.ExternalUser.DeactivationReason]</MudText>      
+                </MudStack>
             }
             <MudTextField T="string"
                             Class="form-control"
@@ -30,6 +31,7 @@
                             Label="@Localizer["Display name"]"
                             Required="true"
                             RequiredError="@Localizer["Name is required"]"
+                            Disabled="_isDeactivated"
                             Variant="Variant.Outlined" />
             <MudTextField T="string"
                             Class="form-control"
@@ -43,25 +45,33 @@
                             Label="@Localizer["Organization"]"
                             Required="true"
                             RequiredError="@Localizer["Name is required"]"
+                            Disabled="_isDeactivated"
                             Variant="Variant.Outlined" />
-            <MudSelect @bind-Value="role" Label="Select user role" Placeholder="Please Select">
+            <MudSelect @bind-Value="role" Label="Select user role" Placeholder="Please Select" Disabled="_isDeactivated">
                 <MudSelectItem Value="7">@Localizer["Web App"]</MudSelectItem>
                 <MudSelectItem Value="8">@Localizer["Storage"]</MudSelectItem>
                 <MudSelectItem Value="9">@Localizer["Web App and Storage"]</MudSelectItem>
             </MudSelect>
-            <MudDatePicker Label="Account Expiry"
-                            @bind-Date="accountExpiry"
+            <MudDatePicker Label="@Localizer["Role Expiry"]"
+                            @bind-Date="roleExpiry"
                             Required="true"
+                            Disabled="_isDeactivated"
                             ShowToolbar="false" />
         </MudStack>
     </DialogContent>
     <DialogActions>
         <MudGrid>
             <MudItem xs="6" class="d-flex justify-start">
-                <DHButton Color="Color.Error" OnClick="Cancel" Variant="Variant.Filled">@Localizer["Cancel"]</DHButton>
+                <GcdsButton Id="@CancelButtonId" Type="GcdsButtonType.Button" Size="GcdsButtonSize.Small" Role="GcdsButtonRole.Danger"
+                                OnClick="Cancel">
+                        @Localizer["Cancel"]
+                </GcdsButton>
             </MudItem>
             <MudItem xs="6" class="d-flex justify-end">
-                <DHButton Color="Color.Primary" OnClick="SaveUserChanges" Variant="Variant.Filled" Disabled="(SelectedExternalUser.PortalUser.ExternalUser.UserDeactivatedAt is null ? false : true)">@Localizer["Save changes"]</DHButton>
+                <GcdsButton Id="@SaveChangesButtonId" Type="GcdsButtonType.Button" Size="GcdsButtonSize.Small" Role="GcdsButtonRole.Primary"
+                            OnClick="SaveUserChanges">
+                    @Localizer["Save"]
+                </GcdsButton>
             </MudItem>
         </MudGrid>
     </DialogActions>
@@ -78,12 +88,16 @@
     [Parameter]
     public PortalUser CurrentUser { get; set; } = null!;
 
+    private const string CancelButtonId = "cancel-button";
+    private const string SaveChangesButtonId = "save-changes-button";
+
     private bool _changed = false;
+    private bool _isDeactivated = false;
     private string name = string.Empty;
     private string email = string.Empty;
     private string organization = string.Empty;
     private int role = 0;
-    private DateTime? accountExpiry = DateTime.Today;
+    private DateTime? roleExpiry = DateTime.Today;
 
 
     private void Cancel() => MudDialog.Cancel();
@@ -92,11 +106,12 @@
     {
         name = SelectedExternalUser.PortalUser.DisplayName ?? "UNKNOWN";
         email = SelectedExternalUser.PortalUser.Email;
+        _isDeactivated = (SelectedExternalUser.PortalUser.ExternalUser.UserDeactivatedAt != null);
 
         if (SelectedExternalUser.PortalUser.ExternalUser != null)
         {
             organization = SelectedExternalUser.PortalUser.ExternalUser.Organization;
-            accountExpiry = SelectedExternalUser.PortalUser.ExternalUser.UserExpiryDate.DateTime;
+            roleExpiry = SelectedExternalUser.RoleExpiryDate?.UtcDateTime;
             role = SelectedExternalUser.RoleId ?? 0;
         }
         else
@@ -109,27 +124,34 @@
     {
         await using var context = await _dbFactory.CreateDbContextAsync();
 
-        var userRoleLinks = context.UserRolesLinks.Where(p => p.ProjectUser_ID == SelectedExternalUser.ProjectUser_ID).Include(u=>u.PortalUser).ThenInclude(u=>u.ExternalUser).ToList();
+        var userRoleLink = await context.UserRolesLinks
+            .Include(link => link.PortalUser)
+            .ThenInclude(portalUser => portalUser.ExternalUser)
+            .SingleAsync(link =>
+                link.Project_ID == SelectedExternalUser.Project_ID &&
+                link.PortalUserId == SelectedExternalUser.PortalUserId);
 
-        foreach (var userRoleLink in userRoleLinks)
+        userRoleLink.PortalUser.DisplayName = name;
+
+        if (userRoleLink.PortalUser.ExternalUser != null)
         {
-            userRoleLink.PortalUser.DisplayName = name;
-
-            if (userRoleLink.PortalUser.ExternalUser != null)
-            {
-                userRoleLink.PortalUser.ExternalUser.Organization = organization;
-                userRoleLink.PortalUser.ExternalUser.UserExpiryDate = (accountExpiry.HasValue ? DateTime.SpecifyKind(accountExpiry.Value, DateTimeKind.Utc) : userRoleLink.PortalUser.ExternalUser.UserExpiryDate);
-                userRoleLink.RoleId = role;
-            }
-            else
-            {
-                _logger.LogError($"Unable to update org or expiry date for ProjectUser_ID: {userRoleLink.ProjectUser_ID}. ExternalUser was not defined in PortalUser.");
-            }
-
-            context.Update(userRoleLink);
+            userRoleLink.PortalUser.ExternalUser.Organization = organization;
+            userRoleLink.RoleId = role;
+            userRoleLink.RoleExpiryDate = roleExpiry.HasValue
+                ? new DateTimeOffset(DateTime.SpecifyKind(roleExpiry.Value.Date, DateTimeKind.Utc))
+                : null;
+        }
+        else
+        {
+            _logger.LogError("Unable to update user because ExternalUser was not defined for PortalUserId: {PortalUserId}",
+                userRoleLink.PortalUserId);
         }
 
+        context.Update(userRoleLink);
+
         await context.SaveChangesAsync();
+        await _externalUserInvitationService.RecalculateExternalUserExpiryAsync(
+            SelectedExternalUser.PortalUser.ExternalUser.Id);
         UpdateProject();
     }
 

@@ -9,6 +9,7 @@
     <Import_RootNamespace>Datahub.Shared</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Entities\PipelineMonitoring\PipelineRunObservationMessage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Annotations\AnnotationTools.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Entities\UserFiles.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Entities\WorkspaceToolConfiguration\IWorkspaceToolWithSuffix.cs" />
@@ -18,6 +19,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Configuration\AzureDevOpsConfiguration.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Configuration\QueueConstants.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Entities\WorkspaceToolConfiguration\AppServiceConfiguration.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Entities\WorkspaceToolConfiguration\WebAppContainer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Entities\InfrastructureHealthCheck.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Entities\WorkspaceToolConfiguration\ComputeTier.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Entities\WorkspaceToolConfiguration\DatabricksConfiguration.cs" />

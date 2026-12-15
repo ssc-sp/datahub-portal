@@ -3,6 +3,72 @@
 <!-- markdownlint-disable MD024 -->
 # Changelog
 
+## [10.6.0](https://github.com/ssc-sp/datahub-portal/compare/v10.5.1...v10.6.0) (2026-12-11)
+
+
+### Features
+
+* Adding an attestation users will have to sign to provision app service in a PB workspace ([#2242](https://github.com/ssc-sp/datahub-portal/issues/2242)) ([8042c35](https://github.com/ssc-sp/datahub-portal/commit/8042c35b1994e43a29543b6aa2f44cc0acfcda29))
+* Adding new GC Notify emails and refactoring existing GC Notify features ([#2245](https://github.com/ssc-sp/datahub-portal/issues/2245)) ([165dcc9](https://github.com/ssc-sp/datahub-portal/commit/165dcc9236c171d43e14f07ffb52821bf43dfc31))
+* apply same fonts as gcds to mudblazor ([#2237](https://github.com/ssc-sp/datahub-portal/issues/2237)) ([6409140](https://github.com/ssc-sp/datahub-portal/commit/6409140cf0ec0e73747b014fea6eba3fa7d39993))
+* Enable per-workspace expiry for workspace roles ([#2247](https://github.com/ssc-sp/datahub-portal/issues/2247)) ([becb444](https://github.com/ssc-sp/datahub-portal/commit/becb444e861f23a9dcd9afb0d19e53e9e8739152))
+
+
+### Bug Fixes
+
+* run workspace web apps as a single container ([#2246](https://github.com/ssc-sp/datahub-portal/issues/2246)) ([c9e8aa4](https://github.com/ssc-sp/datahub-portal/commit/c9e8aa4ee850208f755d565ad8301d6506f50585))
+* Swapping text + buttons to the "small" size in the dashboard cards ([#2240](https://github.com/ssc-sp/datahub-portal/issues/2240)) ([ea3fc05](https://github.com/ssc-sp/datahub-portal/commit/ea3fc052926a2be09a7c94725a53b8c4e1c8baf3))
+* UI changes in the home page and workspace dashboard ([#2234](https://github.com/ssc-sp/datahub-portal/issues/2234)) ([f58db3b](https://github.com/ssc-sp/datahub-portal/commit/f58db3b94bc146775b50447a84c74e17a38e8859))
+* Updating CODEOWNERS ([#2235](https://github.com/ssc-sp/datahub-portal/issues/2235)) ([fde6252](https://github.com/ssc-sp/datahub-portal/commit/fde62521e1c686e95809d0486bd02ae858583d12))
+* web app environment variables reach the app, and images can come from a private registry ([#2248](https://github.com/ssc-sp/datahub-portal/issues/2248)) ([ad612ca](https://github.com/ssc-sp/datahub-portal/commit/ad612ca944215a275435a13f55feed03291ebd55))
+
+## [10.5.1](https://github.com/ssc-sp/datahub-portal/compare/v10.5.0...v10.5.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* Accessibility improvements to the Delete Workspace page ([#2223](https://github.com/ssc-sp/datahub-portal/issues/2223)) ([1e5f965](https://github.com/ssc-sp/datahub-portal/commit/1e5f965fa8a14f658de036af72a5df9cfd588081))
+* Adding small explanations about activation code, activation URL, and invitation expiry for workspace leads ([#2232](https://github.com/ssc-sp/datahub-portal/issues/2232)) ([89618f2](https://github.com/ssc-sp/datahub-portal/commit/89618f21ca52e4002ba03f1675dc53ef985c4bb3))
+* external user deactivation ([#2226](https://github.com/ssc-sp/datahub-portal/issues/2226)) ([8331b6f](https://github.com/ssc-sp/datahub-portal/commit/8331b6fb1c1dcd3d7f39af8c634b99ef189ced2e))
+* fixed databricks URLs for new unity paths ([#2227](https://github.com/ssc-sp/datahub-portal/issues/2227)) ([05aeec3](https://github.com/ssc-sp/datahub-portal/commit/05aeec3b9cc3a1deb4fe3586ef2777bda7046343))
+* improving visual consistency across workspace pages ([#2233](https://github.com/ssc-sp/datahub-portal/issues/2233)) ([ad51eda](https://github.com/ssc-sp/datahub-portal/commit/ad51eda83c5c13b10b48d3643fc375ad0205043b))
+* put Workspace Leads in Databricks admins and Guests in project_guest ([#2231](https://github.com/ssc-sp/datahub-portal/issues/2231)) ([c81819f](https://github.com/ssc-sp/datahub-portal/commit/c81819fde04bffbbfcdfb4dc8acdac035681f961))
+* Removing the View Workspace button from list of navigation actions if it's the only option ([#2224](https://github.com/ssc-sp/datahub-portal/issues/2224)) ([0dc10f2](https://github.com/ssc-sp/datahub-portal/commit/0dc10f27fac3d15d4296723b898b5c2b40cb7b70))
+* Resource Provisioner finds Postgres templates under their renamed folders ([#2225](https://github.com/ssc-sp/datahub-portal/issues/2225)) ([abd6da2](https://github.com/ssc-sp/datahub-portal/commit/abd6da24a1b480d19171cec83108d83699e8a129))
+* sync Unity Catalog lead/user/guest group membership in Python function ([#2220](https://github.com/ssc-sp/datahub-portal/issues/2220)) ([7e42f80](https://github.com/ssc-sp/datahub-portal/commit/7e42f80b8dd7bf2757d5c5609b4c3bd50ff25051))
+
+## [10.5.0](https://github.com/ssc-sp/datahub-portal/compare/v10.4.0...v10.5.0) (2026-11-26)
+
+
+### Features
+
+* add pipeline monitoring persistence foundation (AB[#4665](https://github.com/ssc-sp/datahub-portal/issues/4665)) ([#2198](https://github.com/ssc-sp/datahub-portal/issues/2198)) ([0ed3833](https://github.com/ssc-sp/datahub-portal/commit/0ed383371adfbba6cdc3e5d089a354eccd1aa9f9))
+* Portal pipeline improvements ([#2168](https://github.com/ssc-sp/datahub-portal/issues/2168)) ([483fb04](https://github.com/ssc-sp/datahub-portal/commit/483fb0489daa43e7afa63f314bb8e74c912ee950))
+* Protected B subscriptions for PB workspaces ([#2203](https://github.com/ssc-sp/datahub-portal/issues/2203)) ([7d7314d](https://github.com/ssc-sp/datahub-portal/commit/7d7314d992f31851b31d04cc4b30e1080224c9b6))
+* Simplifying the invitation UI for GC users and aligning it with external users ([#2197](https://github.com/ssc-sp/datahub-portal/issues/2197)) ([89063dd](https://github.com/ssc-sp/datahub-portal/commit/89063dd99b74a94dd149bc5cd03c471a0c3658a3))
+
+
+### Bug Fixes
+
+* Adding a module version only upgrades workspaces when opted in ([#2202](https://github.com/ssc-sp/datahub-portal/issues/2202)) ([031f182](https://github.com/ssc-sp/datahub-portal/commit/031f182c66c7ecf397745eb486c416bc8d8e2cdf))
+* Adding the ability for workspace leads to reactivate external users ([#2187](https://github.com/ssc-sp/datahub-portal/issues/2187)) ([52a18c7](https://github.com/ssc-sp/datahub-portal/commit/52a18c78036c318dac0a3d724c12c3ab2d4a8df5))
+* bug fixes for subscription editor and workspace settings in PB ([#2207](https://github.com/ssc-sp/datahub-portal/issues/2207)) ([e089b2f](https://github.com/ssc-sp/datahub-portal/commit/e089b2fb300ecd9a34e880443ad9d74f66519be1))
+* Deleting a workspace also deletes its leftover Databricks managed resource group ([#2206](https://github.com/ssc-sp/datahub-portal/issues/2206)) ([c5a0e4d](https://github.com/ssc-sp/datahub-portal/commit/c5a0e4db31c673fb8d32656e4556d3566c04f07a))
+* **deps:** update .net core & extensions ([#2194](https://github.com/ssc-sp/datahub-portal/issues/2194)) ([25540c8](https://github.com/ssc-sp/datahub-portal/commit/25540c8fbdb83b4e2745cf73f2eccd07081e391c))
+* **deps:** update masstransit ecosystem to 8.5.12 ([#2195](https://github.com/ssc-sp/datahub-portal/issues/2195)) ([53dc034](https://github.com/ssc-sp/datahub-portal/commit/53dc03493522231fdd2d794d7f6ad5070e68d34d))
+* **deps:** update miscellaneous dependencies ([#2039](https://github.com/ssc-sp/datahub-portal/issues/2039)) ([7f0e96d](https://github.com/ssc-sp/datahub-portal/commit/7f0e96db615b6c8874e39ab8903ecb0800c2d193))
+* fixed subscription source for storage sync and storage account permissions  ([#2205](https://github.com/ssc-sp/datahub-portal/issues/2205)) ([c28873c](https://github.com/ssc-sp/datahub-portal/commit/c28873ca1cb7e145ce440e5488394d71d202f2f5))
+* Fixing a typo on the external users page ([#2217](https://github.com/ssc-sp/datahub-portal/issues/2217)) ([0fbaeef](https://github.com/ssc-sp/datahub-portal/commit/0fbaeefbc8e12b21ca54f6ad59daa32899f8063a))
+* hide storage URL for Protected B workspaces ([#2215](https://github.com/ssc-sp/datahub-portal/issues/2215)) ([d46ba36](https://github.com/ssc-sp/datahub-portal/commit/d46ba36d933c8156c11646a4c5abcfadbdb7e367))
+* missing reflection methods ([#2213](https://github.com/ssc-sp/datahub-portal/issues/2213)) ([8df8b62](https://github.com/ssc-sp/datahub-portal/commit/8df8b625d95a56eefd90cb2059c156aec7438e3d))
+* Output handler marks Protected B workspace tools as deployed (AB[#5117](https://github.com/ssc-sp/datahub-portal/issues/5117)) ([#2201](https://github.com/ssc-sp/datahub-portal/issues/2201)) ([739c958](https://github.com/ssc-sp/datahub-portal/commit/739c9586913586a3eef56aed0433970d85d94064))
+* Protected B workspace tools appear in the workspace sidebar and pages ([#2210](https://github.com/ssc-sp/datahub-portal/issues/2210)) ([2b473e2](https://github.com/ssc-sp/datahub-portal/commit/2b473e254922b670b41421f0a98527918f5a9a0c))
+* Putting the invite new users description on a new line ([#2211](https://github.com/ssc-sp/datahub-portal/issues/2211)) ([f9d5c1f](https://github.com/ssc-sp/datahub-portal/commit/f9d5c1f9c697eed10ff3daad4d3ac715932e2267))
+* python function did not assign contributor role correctly ([#2208](https://github.com/ssc-sp/datahub-portal/issues/2208)) ([b6b2638](https://github.com/ssc-sp/datahub-portal/commit/b6b2638bee6a71101e5716d9aa7a11366d459298))
+* Resource Provisioner uses the workspace's module version tag instead of main  ([#2200](https://github.com/ssc-sp/datahub-portal/issues/2200)) ([161e8bd](https://github.com/ssc-sp/datahub-portal/commit/161e8bd62e743e463bb6799090a716e7e41d490e))
+* Resource Provisioner uses the workspace's subscription instead of the configured one ([#2212](https://github.com/ssc-sp/datahub-portal/issues/2212)) ([a7c3437](https://github.com/ssc-sp/datahub-portal/commit/a7c3437fb56d017c277fec16890f51783cad68a5))
+* Updating external users page formatting and language for GC users ([#2214](https://github.com/ssc-sp/datahub-portal/issues/2214)) ([15332bf](https://github.com/ssc-sp/datahub-portal/commit/15332bf60a35df4f90e371a88bf9eef212194cab))
+
 ## [10.4.0](https://github.com/ssc-sp/datahub-portal/compare/v10.3.0...v10.4.0) (2026-11-13)
 
 

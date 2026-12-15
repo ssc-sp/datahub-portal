@@ -7,7 +7,7 @@
 
 @if (_previewCount > 0)
 {
-    <MudText Typo="Typo.h2">@Localizer["Announcements"]</MudText>
+    <GcdsHeading Tag="h2" MarginTop="300">@Localizer["Announcements"]</GcdsHeading>
 }
 <ul class="my-4 d-flex" style="gap: 25px; flex-wrap: wrap">
     @foreach (var index in _announcementIndices)

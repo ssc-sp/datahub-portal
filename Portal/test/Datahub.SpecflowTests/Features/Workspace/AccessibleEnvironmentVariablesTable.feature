@@ -30,3 +30,9 @@ Environment variables should use the GC Design System table and preserve secure 
         When I edit an existing environment variable
         Then the environment variable key is immutable
         And the environment variable value is saved
+
+    Scenario: An administrator can add the first environment variable
+        Given no environment variables are displayed for an administrator
+        When I add a valid environment variable
+        Then the environment variable table is refreshed
+        And the restart warning is displayed

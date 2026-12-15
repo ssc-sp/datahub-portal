@@ -15,20 +15,13 @@
         "ASPNETCORE_ENVIRONMENT": "Sqlite"
       }
     },
-    "Console Portal (dev)": {
+    "Console Portal (Development DevDB)": {
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "dev",
-        "ConnectionStrings__datahub_mssql_project": "Server=fsdh-portal-sql-dev.database.windows.net;Initial Catalog=dh-portal-projectdb;Authentication=Active Directory Interactive;",
-        "ConnectionStrings__datahub_mssql_metadata": "Server=fsdh-portal-sql-dev.database.windows.net;Initial Catalog=dh-portal-metadata;Authentication=Active Directory Interactive;"
-      },
-      "applicationUrl": "https://localhost:5001;http://localhost:5000"
-    },
-    "Console Portal (Development No Launch)": {
-      "commandName": "Project",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__datahub_mssql_project": "Server=tcp:@Microsoft.KeyVault(VaultName=g2dc-cto-fsdh-$Environment-kv;SecretName=datahub-mssql-server),1433;Initial Catalog=@Microsoft.KeyVault(VaultName=g2dc-cto-fsdh-$Environment-kv;SecretName=datahub-mssql-projectdb);Persist Security Info=False;Authentication=Active Directory Interactive;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;",
+        "ConnectionStrings__datahub_mssql_metadata": "Server=tcp:@Microsoft.KeyVault(VaultName=g2dc-cto-fsdh-$Environment-kv;SecretName=datahub-mssql-server),1433;Database=@Microsoft.KeyVault(VaultName=g2dc-cto-fsdh-$Environment-kv;SecretName=dh-portal-metadatadb);Authentication=Active Directory Interactive;Encrypt=True;Trusted_Connection=False;"
       },
       "applicationUrl": "https://localhost:5001;http://localhost:5000"
     },

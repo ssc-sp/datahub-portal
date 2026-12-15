@@ -1,0 +1,102 @@
+---
+name: Generate ER Diagrams
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+    paths:
+      - ".github/workflows/pr-er-diagrams.yml"
+      - ".config/dotnet-tools.json"
+      - "scripts/generate-er-diagrams.ps1"
+      - "scripts/mermaid-puppeteer-config.json"
+      - "Portal/src/Datahub.Core/Model/**"
+      - "Portal/src/Datahub.Core/Migrations/**"
+      - "Portal/src/Datahub.Core/Datahub.Core.csproj"
+      - "Portal/src/Datahub.Metadata/Model/**"
+      - "Portal/src/Datahub.Metadata/Migrations/**"
+      - "Portal/src/Datahub.Metadata/Datahub.Metadata.csproj"
+      - "Shared/src/Datahub.Shared/Entities/InfrastructureHealthCheck.cs"
+      - "Shared/src/Datahub.Shared/Datahub.Shared.projitems"
+      - "Directory.Build.props"
+      - "Directory.Packages.props"
+      - "global.json"
+      - "nuget.config"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: er-diagrams-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate-er-diagrams:
+    name: Generate ER diagram PNGs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install Mermaid CLI
+        run: npm install --global @mermaid-js/mermaid-cli@12.2.0
+
+      - name: Generate Mermaid ER diagrams
+        shell: pwsh
+        run: ./scripts/generate-er-diagrams.ps1
+
+      - name: Render ER diagram PNGs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          output_directory="artifacts/er-diagrams"
+          mkdir -p "${output_directory}"
+
+          for diagram in core-database metadata-database; do
+            # Produce a PNG up to 4,800 px on its longest side for readable zooming.
+            mmdc \
+              --input "${output_directory}/${diagram}.md" \
+              --output "${output_directory}/${diagram}.png" \
+              --puppeteerConfigFile scripts/mermaid-puppeteer-config.json \
+              --backgroundColor white \
+              --size 2400 \
+              --scale 2
+
+            # Mermaid CLI numbers images extracted from Markdown, even for one diagram.
+            numbered_output="${output_directory}/${diagram}-1.png"
+            final_output="${output_directory}/${diagram}.png"
+
+            if [ ! -s "${numbered_output}" ]; then
+              echo "Expected Mermaid output was not created: ${numbered_output}" >&2
+              exit 1
+            fi
+
+            mv "${numbered_output}" "${final_output}"
+          done
+
+      - name: Upload ER diagram PNGs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: er-diagrams-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            artifacts/er-diagrams/core-database.png
+            artifacts/er-diagrams/metadata-database.png
+          if-no-files-found: error
+          retention-days: 14

@@ -2,6 +2,7 @@
 @using Datahub.Core.Model.Projects
 @using Datahub.Metadata.DTO
 @using Datahub.Portal.Pages.Workspace.Settings
+@using GcdsWrapper.Blazor
 
 @inject IDbContextFactory<DatahubProjectDBContext> _dbFactoryProject
 @inject IMetadataBrokerService _metadataBrokerService
@@ -9,10 +10,10 @@
 
 <MudStack Spacing="4">
     <DHMainContentTitle>
-        <MudText Typo="Typo.h1">
+        <GcdsHeading Tag="h1" MarginBottom="0" MarginTop="0">
             <DHIcon Icon="fa-light fa-flask-vial" Title="@Localizer["Workspace Icon"]" Size="Size.Large" Class="mr-2"/>
             @_project?.ProjectName
-        </MudText>
+        </GcdsHeading>
     </DHMainContentTitle>
     <WorkspaceAlerts WorkspaceAcronym=@WorkspaceAcronym View="@WorkspaceSidebar.SectionViews.Dashboard"/>
     <DHMarkdown class="description" Content="@_projectDescription"/>

@@ -112,16 +112,7 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("AccountCreatedNotification {Email}", MaskEmail(email));
         _logger.LogInformation("Composing account created notification.");
 
-        var templateId = GetTemplateId("user-invited", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId
-        };
-
-        _logger.LogDebug("Dispatching account created notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "user-invited");
     }
 
     public async Task SendAccountDeletionNoticeNotification(string email, string daysSince, string daysUntil)
@@ -129,17 +120,7 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("AccountDeletionNotice {Email}", MaskEmail(email));
         _logger.LogInformation("Composing account deletion notice. daysSince={DaysSince}, daysUntil={DaysUntil}", daysSince, daysUntil);
 
-        var templateId = GetTemplateId("user-delete-notice", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { daysSince, daysUntil }
-        };
-
-        _logger.LogDebug("Dispatching account deletion notice with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "user-delete-notice", new { daysSince, daysUntil });
     }
 
     public async Task SendAccountLockingNoticeNotification(string email, string daysSince, string daysUntil)
@@ -147,17 +128,7 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("AccountLockingNotice {Email}", MaskEmail(email));
         _logger.LogInformation("Composing account locking notice. daysSince={DaysSince}, daysUntil={DaysUntil}", daysSince, daysUntil);
 
-        var templateId = GetTemplateId("user-lock-notice", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { daysSince, daysUntil }
-        };
-
-        _logger.LogDebug("Dispatching account locking notice with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "user-lock-notice", new { daysSince, daysUntil });
     }
 
     public async Task SendWorkspaceCostNotification(string email, string perc, string acro)
@@ -165,33 +136,14 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("WorkspaceCostNotification {Email}", email);
         _logger.LogInformation("Composing workspace cost notification. perc={Perc}, acro={Acro}", perc, acro);
 
-        var templateId = GetTemplateId("cost-alert", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { perc, acro }
-        };
-
-        _logger.LogDebug("Dispatching workspace cost notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "cost-alert", new { perc, acro });
     }
 
     public async Task SendWorkspaceInactiveNotification(string email, string daysSinceLastLogin)
     {
         using var _ = _logger.BeginScope("WorkspaceInactiveNotification {Email}", email);
         _logger.LogInformation("Composing workspace inactive notification. daysSinceLastLogin={daysSinceLastLogin}", daysSinceLastLogin);
-        var templateId = GetTemplateId("workspace-inactive", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { daysSinceLastLogin }
-        };
-        _logger.LogDebug("Dispatching workspace inactive notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "workspace-inactive", new { daysSinceLastLogin });
     }
 
     public async Task SendDataHubErrorNotification(string errorMessage, string email = "datasolutions-solutiondedonnees@ssc-spc.gc.ca")
@@ -199,17 +151,7 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("DataHubErrorNotification {Email}", MaskEmail(email));
         _logger.LogWarning("Composing DataHub error notification. ErrorMessageHash={Hash}", errorMessage?.GetHashCode());
 
-        var templateId = GetTemplateId("error", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { errorMessage }
-        };
-
-        _logger.LogDebug("Dispatching error notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "error", new { errorMessage });
     }
 
     public async Task SendDatahubResourceDeletedNotification(string email, string resource, string resource_fr, string acro)
@@ -217,17 +159,7 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("ResourceDeletedNotification {Email}", MaskEmail(email));
         _logger.LogInformation("Composing resource deleted notification. resource={Resource} acro={Acro}", resource, acro);
 
-        var templateId = GetTemplateId("resource-deleted", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { resource, resource_fr, acro }
-        };
-
-        _logger.LogDebug("Dispatching resource deleted notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "resource-deleted", new { resource, resource_fr, acro });
     }
 
     public async Task SendWelcomePackageNotification(string email)
@@ -235,81 +167,59 @@ public class GCNotifyService : IGCNotifyService
         using var _ = _logger.BeginScope("WelcomePackageNotification");
         _logger.LogInformation("Composing welcome package notification.");
 
-        var templateId = GetTemplateId("welcome-package", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId
-        };
-
-        _logger.LogDebug("Dispatching welcome package notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "welcome-package");
     }
 
     public async Task SendExternalUserInviteNotification(string email, string externalUserName, string workspace, string inviterName, string invitationURL_en, string invitationURL_fr)
     {
         using var _ = _logger.BeginScope("ExternalUserInviteNotification {Email}", MaskEmail(email));
         _logger.LogInformation("Composing external user invite notification. externalUserName={ExternalUserName}, workspace={Workspace}, inviterName={InviterName}", externalUserName, workspace, inviterName);
-        var templateId = GetTemplateId("user-invited-external", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { externalUserName, workspace, inviterName, invitationURL_en, invitationURL_fr }
-        };
-        _logger.LogDebug("Dispatching external user invite notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(
+            email,
+            "user-invited-external",
+            new { externalUserName, workspace, inviterName, invitationURL_en, invitationURL_fr });
     }
 
     public async Task SendBugReportNotification(string id, string title, string body, string email = "datasolutions-solutiondedonnees@ssc-spc.gc.ca")
     {
         using var _ = _logger.BeginScope("BugReportNotification ID={Id}", id);
         _logger.LogInformation("Composing bug report notification. title={Title}", title);
-        var templateId = GetTemplateId("bug-report", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { id, title, body }
-        };
-
-        _logger.LogDebug("Dispatching bug report notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "bug-report", new { id, title, body });
     }
 
     public async Task SendInfectedFileNotification(string email, string fileName, string workspace, string date)
     {
         using var _ = _logger.BeginScope("InfectedFileNotification {Email}", email);
         _logger.LogInformation("Composing infected file notification. fileName={FileName}, workspace={Workspace}, date={Date}", fileName, workspace, date);
-        var templateId = GetTemplateId("virus-upload-detected", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { fileName, workspace, date }
-        };
-        _logger.LogDebug("Dispatching infected file notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "virus-upload-detected", new { fileName, workspace, date });
     }
 
     public async Task SendUserAccessRegrantedNotification(string email, string userName, string workspace, string unlockedBy)
     {
         using var _ = _logger.BeginScope("UserAccessRegrantedNotification {Email}", email);
         _logger.LogInformation("Composing user access regranted notification. workspace={Workspace}, unlockedBy={UnlockedBy}", workspace, unlockedBy);
-        var templateId = GetTemplateId("user-access-regranted", _mappingsJson);
-        var postData = new
-        {
-            email_address = email,
-            template_id = templateId,
-            personalisation = new { userName, workspace, unlockedBy }
-        };
-        _logger.LogDebug("Dispatching user access regranted notification with template {TemplateId}", templateId);
-        string postDataJson = JsonSerializer.Serialize(postData);
-        await SendNotification(postDataJson);
+        await SendTemplatedNotification(email, "user-access-regranted", new { userName, workspace, unlockedBy });
+    }
+
+    public async Task SendExternalUserInviteExpiredNotification(string email, string name, string workspace)
+    {
+        using var _ = _logger.BeginScope("ExternalUserInviteExpiredNotification {Email}", MaskEmail(email));
+        _logger.LogInformation("Composing external user invite expired notification. workspace={Workspace}", workspace);
+        await SendTemplatedNotification(email, "user-invite-external-expired", new { name, workspace });
+    }
+
+    public async Task SendUserAccountExpiringNotification(string email, string name, string workspace, string date)
+    {
+        using var _ = _logger.BeginScope("UserAccountExpiringNotification {Email}", MaskEmail(email));
+        _logger.LogInformation("Composing user account expiring notification. workspace={Workspace}, date={Date}", workspace, date);
+        await SendTemplatedNotification(email, "user-account-expiring", new { name, workspace, date });
+    }
+
+    public async Task SendUserRemovedFromWorkspaceNotification(string email, string name, string workspace)
+    {
+        using var _ = _logger.BeginScope("UserRemovedFromWorkspaceNotification {Email}", MaskEmail(email));
+        _logger.LogInformation("Composing user removed from workspace notification. workspace={Workspace}", workspace);
+        await SendTemplatedNotification(email, "user-removed-from-workspace", new { name, workspace });
     }
 
     public string GetTemplateId(string templateName, string mappingsJson)
@@ -351,6 +261,18 @@ public class GCNotifyService : IGCNotifyService
             _logger.LogError(ex, "GC Notify health check failed.");
             return false;
         }
+    }
+
+    private async Task SendTemplatedNotification(string email, string templateName, object? personalisation = null)
+    {
+        var templateId = GetTemplateId(templateName, _mappingsJson);
+        var postData = personalisation is null
+            ? new { email_address = email, template_id = templateId }
+            : (object)new { email_address = email, template_id = templateId, personalisation };
+
+        _logger.LogDebug("Dispatching notification with template {TemplateId}", templateId);
+        string postDataJson = JsonSerializer.Serialize(postData);
+        await SendNotification(postDataJson);
     }
 
     private static string MaskEmail(string email)

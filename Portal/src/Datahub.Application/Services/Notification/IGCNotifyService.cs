@@ -19,6 +19,9 @@ public interface IGCNotifyService
     Task SendBugReportNotification(string id, string title, string body, string email = DEFAULT_MAILBOX);
     Task SendInfectedFileNotification(string email, string fileName, string workspace, string date);
     Task SendUserAccessRegrantedNotification(string email, string userName, string workspace, string unlockedBy);
+    Task SendExternalUserInviteExpiredNotification(string email, string name, string workspace);
+    Task SendUserAccountExpiringNotification(string email, string name, string workspace, string date);
+    Task SendUserRemovedFromWorkspaceNotification(string email, string name, string workspace);
     string GetTemplateMappings();
     string GetTemplateId(string templateName, string mappingsJson);
     Task<bool> CheckHealthAsync();

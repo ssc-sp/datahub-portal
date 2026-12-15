@@ -122,6 +122,55 @@ Describe 'appsettings module' {
             $output | Should -Match '"SubscriptionId": "subscription-guid"'
         }
     }
+
+    Describe 'Export-LaunchSettings' {
+        It 'Resolves the database connection strings and preserves other launch settings' {
+            $tempRoot = Join-Path $TestDrive 'launch-settings'
+            $templatePath = Join-Path $tempRoot 'launchSettings.template.json'
+            $targetPath = Join-Path $tempRoot 'launchSettings.json'
+            New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+            $template = @'
+{
+  "profiles": {
+    "Console Portal (Development DevDB)": {
+      "environmentVariables": {
+        "ConnectionStrings__datahub_mssql_project": "Server=tcp:@Microsoft.KeyVault(VaultName=test-$Environment-kv;SecretName=server);Initial Catalog=@Microsoft.KeyVault(VaultName=test-$Environment-kv;SecretName=projectdb)",
+        "ConnectionStrings__datahub_mssql_metadata": "Server=tcp:@Microsoft.KeyVault(VaultName=test-$Environment-kv;SecretName=server);Database=@Microsoft.KeyVault(VaultName=test-$Environment-kv;SecretName=metadatadb)",
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
+'@
+            [System.IO.File]::WriteAllText($templatePath, $template)
+
+            Mock Connect-FSDHAzure { $true }
+            Mock Read-VaultSecret {
+                param([string]$vault, [string]$secretId)
+                "$vault/$secretId-value"
+            }
+
+            Export-LaunchSettings -Environment int -SourceFile $templatePath -TargetFile $targetPath
+
+            $result = Get-Content -LiteralPath $targetPath -Raw | ConvertFrom-Json
+            $variables = $result.profiles.'Console Portal (Development DevDB)'.environmentVariables
+            $variables.ConnectionStrings__datahub_mssql_project | Should -Be 'Server=tcp:test-int-kv/server-value;Initial Catalog=test-int-kv/projectdb-value'
+            $variables.ConnectionStrings__datahub_mssql_metadata | Should -Be 'Server=tcp:test-int-kv/server-value;Database=test-int-kv/metadatadb-value'
+            $variables.ASPNETCORE_ENVIRONMENT | Should -Be 'Development'
+        }
+
+        It 'Does not write output if a required profile is missing' {
+            $tempRoot = Join-Path $TestDrive 'launch-settings-missing-profile'
+            $templatePath = Join-Path $tempRoot 'launchSettings.template.json'
+            $targetPath = Join-Path $tempRoot 'launchSettings.json'
+            New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+            [System.IO.File]::WriteAllText($templatePath, '{"profiles":{}}')
+            Mock Connect-FSDHAzure { $true }
+
+            { Export-LaunchSettings -SourceFile $templatePath -TargetFile $targetPath } | Should -Throw '*profile is missing*'
+            Test-Path -LiteralPath $targetPath | Should -BeFalse
+        }
+    }
 }
 
 

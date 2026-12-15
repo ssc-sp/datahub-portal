@@ -3,6 +3,11 @@
 /// <summary>
 /// Represents an achievement that can be earned by users within the DataHub portal.
 /// </summary>
+/// <param name="id">The unique identifier for the achievement.</param>
+/// <param name="name">The name of the achievement.</param>
+/// <param name="description">The description of the achievement.</param>
+/// <param name="points">The point value of the achievement.</param>
+/// <param name="rules">The rules used to evaluate the achievement.</param>
 public class Achievement(string id, string name, string description, int points, params string[] rules)
 {
     /// <summary>

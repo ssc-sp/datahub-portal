@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "efmodeldocs.tool": {
+      "version": "0.2.1",
+      "commands": [
+        "ef-docs"
+      ],
+      "rollForward": false
+    }
+  }
+}

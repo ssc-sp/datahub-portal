@@ -4,9 +4,21 @@ from databricks.sdk.service.workspace import AzureKeyVaultSecretScopeMetadata
 from databricks.sdk.service.workspace import ScopeBackendType
 import lib.azkeyvault_utils as azkv_utils
 import lib.constants as constants
-from lib.unity_catalog_constants import UNITY_CATALOG_PRESET_PRIVILEGES, UNITY_CATALOG_ROLE_PRESET
+from lib.unity_catalog_constants import (
+    ACCOUNT_GROUPS_API_PATH,
+    SCIM_PATCH_OP_SCHEMA,
+    UNITY_CATALOG_PRESET_PRIVILEGES,
+    UNITY_CATALOG_ROLE_PRESET,
+)
 import os
 import logging
+
+# Databricks workspace groups API (SCIM), for the workspace-local groups such as admins and project_users.
+WORKSPACE_GROUPS_API_PATH = "/api/2.0/preview/scim/v2/Groups"
+
+# Role groups that no role maps to any more, but that users may still be in from earlier syncs.
+# Workspace Leads were put in project_lead before they became workspace admins.
+LEGACY_ROLE_GROUP_NAMES = ["project_lead"]
 
 WORKSPACE_KV_SCOPE_NAME = "dh-workspace"
 logger = logging.getLogger(__name__)
@@ -15,14 +27,17 @@ def get_definition_role_lookup():
     """
     Returns a dictionary that maps the definition role to the workspace group display name.
 
+    Workspace Leads (Owner) and Admins are Databricks workspace admins. The groups are created by the
+    azure-databricks Terraform module, which also sets each group's permissions.
+
     Returns:
         dict: A dictionary that maps the definition role to the workspace group display name.
     """
     definition_role_lookup = {
-        'Owner': 'project_lead',
+        'Owner': 'admins',
         'Admin': 'admins',
         'User': 'project_users',
-        'Guest': 'project_users'
+        'Guest': 'project_guest'
     }
     return definition_role_lookup
 
@@ -565,6 +580,191 @@ def synchronize_unity_catalog_permissions(definition_json, workspace_client):
         )
 
 
+def get_unity_catalog_account_group_lookup():
+    """
+    Returns a dictionary that maps the definition role to the suffix of the Unity Catalog account group.
+
+    The azure-databricks-enhanced module creates the account groups
+    lower("<resource_prefix>-dbk-<project_cd>-<environment_name>") + "-lead" / "-user" / "-guest",
+    grants them access to the workspace's external location and catalog, and assigns them to the workspace.
+
+    Returns:
+        dict: A dictionary that maps definition roles to account group suffixes.
+    """
+    return {
+        'Owner': 'lead',
+        'Admin': 'lead',
+        'User': 'user',
+        'Guest': 'guest',
+    }
+
+
+def get_unity_catalog_account_groups(definition_json, workspace_client):
+    """
+    Returns the workspace's Unity Catalog account groups keyed off their suffix (lead, user, guest).
+
+    The groups are found among the groups assigned to the workspace by their display name,
+    "<resource_prefix>-dbk-<acronym>-<environment_name>-<suffix>", so the resource prefix and environment
+    name don't have to be configured. Workspaces without these groups (e.g. the base azure-databricks module)
+    return an empty dictionary.
+
+    Args:
+        definition_json (dict): The workspace definition file as a dictionary (json).
+        workspace_client (WorkspaceClient): The databricks workspace client.
+
+    Returns:
+        dict: A dictionary of account groups keyed off their suffix.
+    """
+    acronym = (definition_json.get("Workspace", {}).get("Acronym") or "").strip().lower()
+    if not acronym:
+        return {}
+
+    marker = f"-dbk-{acronym}-"
+    suffixes = set(get_unity_catalog_account_group_lookup().values())
+    account_groups = {}
+    for group in workspace_client.groups.list():
+        display_name = (getattr(group, "display_name", None) or "").lower()
+        if marker not in display_name:
+            continue
+
+        suffix = display_name.rsplit("-", 1)[-1]
+        if suffix not in suffixes:
+            continue
+
+        if suffix in account_groups:
+            logger.warning(
+                "Found more than one Unity Catalog '%s' account group for workspace %s (%s, %s); using the first one",
+                suffix,
+                acronym,
+                account_groups[suffix].display_name,
+                group.display_name,
+            )
+            continue
+
+        account_groups[suffix] = group
+
+    return account_groups
+
+
+def _get_account_group_members(workspace_client, group_id):
+    """Return the account group's current members as a dictionary of member id to display name."""
+    response = workspace_client.api_client.do("GET", f"{ACCOUNT_GROUPS_API_PATH}/{group_id}") or {}
+    return {
+        member["value"]: (member.get("display") or "")
+        for member in response.get("members", []) or []
+        if member.get("value")
+    }
+
+
+def _update_account_group_members(workspace_client, group_id, add_ids, remove_ids):
+    """Add and remove account group members with a single SCIM PATCH."""
+    _update_group_members(workspace_client, ACCOUNT_GROUPS_API_PATH, group_id, add_ids, remove_ids)
+
+
+def _update_group_members(workspace_client, groups_api_path, group_id, add_ids, remove_ids):
+    """Add and remove group members with a single SCIM PATCH on the given groups API."""
+    operations = []
+    if add_ids:
+        operations.append({
+            "op": "add",
+            "value": {"members": [{"value": member_id} for member_id in sorted(add_ids)]},
+        })
+    for member_id in sorted(remove_ids):
+        operations.append({"op": "remove", "path": f'members[value eq "{member_id}"]'})
+
+    if not operations:
+        return
+
+    workspace_client.api_client.do(
+        "PATCH",
+        f"{groups_api_path}/{group_id}",
+        body={"schemas": [SCIM_PATCH_OP_SCHEMA], "Operations": operations},
+    )
+
+
+def synchronize_unity_catalog_account_groups(definition_json, workspace_client):
+    """
+    Synchronizes the membership of the workspace's Unity Catalog account groups (lead, user, guest)
+    with the users and roles in the definition file.
+
+    Each user is added to the group of their role and removed from the other two. Users with the
+    Removed role are removed from all three; they are usually already deleted from the workspace,
+    so they are also matched by email (the display name users are created with). Members that aren't
+    users in the definition file (e.g. service principals) are left alone.
+
+    Args:
+        definition_json (dict): The workspace definition file as a dictionary (json).
+        workspace_client (WorkspaceClient): The databricks workspace client.
+
+    Returns:
+        None
+    """
+    workspace_name = definition_json.get("Workspace", {}).get("Acronym", "unknown")
+    account_groups = get_unity_catalog_account_groups(definition_json, workspace_client)
+    if not account_groups:
+        logger.info(
+            "Workspace %s has no Unity Catalog lead/user/guest account groups; skipping group membership sync",
+            workspace_name,
+        )
+        return
+
+    role_lookup = get_unity_catalog_account_group_lookup()
+    desired_members = {suffix: set() for suffix in account_groups}
+    managed_ids = set()
+    removed_emails = set()
+
+    workspace_users = list(workspace_client.users.list())
+    for user in definition_json.get("Workspace", {}).get("Users", []):
+        workspace_user = _find_workspace_user_for_definition_user(workspace_users, user)
+        user_id = getattr(workspace_user, "id", None) if workspace_user is not None else None
+        if user.get("Role") == "Removed" and user.get("Email"):
+            removed_emails.add(user["Email"].strip().lower())
+        if not user_id:
+            if user.get("Role") == "Removed":
+                continue
+            logger.info(
+                "Skipping Unity Catalog group membership for %s because the user isn't in the workspace",
+                user.get("Email"),
+            )
+            continue
+
+        managed_ids.add(user_id)
+        suffix = role_lookup.get(user.get("Role"))
+        if suffix is None:
+            continue
+        if suffix not in desired_members:
+            logger.warning(
+                "Workspace %s has no Unity Catalog '%s' account group; %s (%s) can't be added to it",
+                workspace_name,
+                suffix,
+                user.get("Email"),
+                user.get("Role"),
+            )
+            continue
+        desired_members[suffix].add(user_id)
+
+    for suffix, group in account_groups.items():
+        current_members = _get_account_group_members(workspace_client, group.id)
+        current_ids = set(current_members)
+        removed_member_ids = {
+            member_id for member_id, display in current_members.items()
+            if display.strip().lower() in removed_emails
+        }
+        add_ids = desired_members[suffix] - current_ids
+        remove_ids = (current_ids & (managed_ids | removed_member_ids)) - desired_members[suffix]
+        if not add_ids and not remove_ids:
+            logger.info("Unity Catalog account group %s is up to date", group.display_name)
+            continue
+
+        logger.info(
+            "Updating Unity Catalog account group %s: adding %d member(s), removing %d member(s)",
+            group.display_name,
+            len(add_ids),
+            len(remove_ids),
+        )
+        _update_account_group_members(workspace_client, group.id, add_ids, remove_ids)
+
+
 def _get_workspace_group_for_role(workspace_groups, role_name):
     """Return the Databricks group for the given definition role when it exists."""
     definition_role_lookup = get_definition_role_lookup()
@@ -622,7 +822,12 @@ def create_new_user_in_workspace(workspace_client, user):
 
 def set_user_group_in_workspace(workspace_client, workspace_user, definition_user):
     """
-    Sets the user's group in the workspace based on their role.
+    Puts the user in the workspace group of their role and removes them from the other role groups.
+
+    The role groups are the groups in get_definition_role_lookup (admins, project_users, project_guest). The
+    project_lead group is also cleaned up, since Workspace Leads used to be put in it. Other groups, such as
+    the Unity Catalog account groups, are left alone. Membership is changed with a SCIM PATCH on each group,
+    so a user whose role changed (e.g. a Workspace Lead who becomes a Collaborator) also leaves their old group.
 
     Args:
         workspace_client (WorkspaceClient): The databricks workspace client.
@@ -632,83 +837,38 @@ def set_user_group_in_workspace(workspace_client, workspace_user, definition_use
     Returns:
         None
     """
-    # If the user has no groups, update them to have the correct group based on their role
-    if workspace_user.groups is None:
-        add_user_to_group_in_workspace(workspace_client, workspace_user, definition_user)
-    
-    # If the user has groups, check if they have the correct groups
-    else:
-        update_user_group_in_workspace(workspace_client, workspace_user, definition_user)
-        
-
-def update_user_group_in_workspace(workspace_client, workspace_user, definition_user):
-    """
-    Updates the user's group in the workspace based on their role.
-
-    Args:
-        workspace_client (WorkspaceClient): The databricks workspace client.
-        workspace_user (User): The workspace user to update.
-        definition_user (dict): The definition user to update.
-
-    Returns:
-        None
-    """
-    workspace_groups = get_workspace_groups(workspace_client)
     definition_role_lookup = get_definition_role_lookup()
+    role_group_name = definition_role_lookup.get(definition_user['Role'])
+    if role_group_name is None:
+        logger.warning("No Databricks group mapping for role '%s'; skipping %s", definition_user['Role'], definition_user['Email'])
+        return
 
-    group_found = False
-    for group in workspace_user.groups:
-        if group.display == definition_role_lookup[definition_user['Role']]:
-            group_found = True
-            logger.info(f"\tUser {definition_user['Email']} has correct group {group} in workspace")
-            break
-    if not group_found:
-        logger.info(f"\tUser {definition_user['Email']} does not have correct groups {definition_user['Role']} in workspace, updating...")
-
-        role_display_name = definition_role_lookup[definition_user['Role']]
-        if role_display_name not in workspace_groups:
-            logger.warning(
-                "Skipping group update for user %s because Databricks group '%s' does not exist in this workspace",
-                definition_user['Email'],
-                role_display_name,
-            )
-            return
-        group_to_add = ComplexValue(value=workspace_groups[role_display_name].id, display=role_display_name, primary=None, type=None)
-
-        logger.info(f"\tAdding missing group {group_to_add} to user {definition_user['Email']}")
-
-        workspace_client.users.update(id=workspace_user.id, user_name=definition_user['Email'], groups=[group_to_add])
-        logger.info(f"\tUser {definition_user['Email']} now has role {definition_user['Role']} in workspace (definition role: {definition_role_lookup[definition_user['Role']]}))")
-
-def add_user_to_group_in_workspace(workspace_client, workspace_user, definition_user):
-    """
-    Adds the user to the correct group in the workspace based on their role.
-
-    Args:
-        workspace_client (WorkspaceClient): The databricks workspace client.
-        workspace_user (User): The workspace user to update.
-        definition_user (dict): The definition user to update.
-
-    Returns:
-        None
-    """
     workspace_groups = get_workspace_groups(workspace_client)
-    definition_role_lookup = get_definition_role_lookup()
-
-    logger.info(f"\tUser {definition_user['Email']} has no groups in workspace, updating...")
-
-    role_display_name = definition_role_lookup[definition_user['Role']]
-    if role_display_name not in workspace_groups:
+    if role_group_name not in workspace_groups:
         logger.warning(
-            "Skipping group assignment for user %s because Databricks group '%s' does not exist in this workspace",
+            "Role '%s' maps to Databricks group '%s', but that group does not exist in this workspace; "
+            "leaving %s's groups unchanged",
+            definition_user['Role'],
+            role_group_name,
             definition_user['Email'],
-            role_display_name,
         )
         return
 
-    group_to_add = ComplexValue(value=workspace_groups[role_display_name].id, display=role_display_name, primary=None, type=None)
+    current_groups = workspace_user.groups or []
+    current_group_ids = {getattr(group, 'value', None) for group in current_groups}
+    current_group_names = {getattr(group, 'display', None) for group in current_groups}
 
-    logger.info(f"\tAdding new group {group_to_add} to user {definition_user['Email']}")
+    for group_name in sorted(set(definition_role_lookup.values()) | set(LEGACY_ROLE_GROUP_NAMES)):
+        group = workspace_groups.get(group_name)
+        if group is None:
+            continue
 
-    workspace_client.users.update(id=workspace_user.id, user_name=definition_user['Email'], groups=[group_to_add])
-    logger.info(f"\tUser {definition_user['Email']} is now in the {role_display_name} group in workspace")
+        is_member = group.id in current_group_ids or group_name in current_group_names
+        if group_name == role_group_name and not is_member:
+            logger.info(f"\tAdding user {definition_user['Email']} to group {group_name} for role {definition_user['Role']}")
+            _update_group_members(workspace_client, WORKSPACE_GROUPS_API_PATH, group.id, [workspace_user.id], [])
+        elif group_name != role_group_name and is_member:
+            logger.info(f"\tRemoving user {definition_user['Email']} from group {group_name}; their role is {definition_user['Role']}")
+            _update_group_members(workspace_client, WORKSPACE_GROUPS_API_PATH, group.id, [], [workspace_user.id])
+
+    logger.info(f"\tUser {definition_user['Email']} is in the {role_group_name} group in workspace")

@@ -9,6 +9,7 @@ using Datahub.Portal.Pages.Workspace.Toolbox.ConfigurationForms;
 using Datahub.Shared;
 using Datahub.Shared.Entities;
 using Datahub.Shared.Entities.WorkspaceToolConfiguration;
+using GcdsWrapper.Blazor;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using Random = System.Random;
@@ -17,6 +18,24 @@ namespace Datahub.Portal.Pages.Workspace.Toolbox
 {
     public partial class WorkspaceToolboxPage
     {
+        private const string AppServiceAttestationValue = "attested";
+        private string[] _appServiceAttestationSelections = [];
+
+        private bool RequiresAppServiceAttestation =>
+            _workspace.Data_Sensitivity == ClassificationType.ProtectedB &&
+            AllAddTransactions.Any(transaction => transaction.Tool == TerraformTemplate.AzureAppServiceEnhanced);
+
+        private bool IsAppServiceAttested =>
+            _appServiceAttestationSelections.Contains(AppServiceAttestationValue);
+
+        private IReadOnlyCollection<GcdsCheckboxOption> AppServiceAttestationOptions =>
+        [
+            new(
+                "protected-b-app-service-attestation-option",
+                Localizer["I attest that I have read and agree to the Protected B App Service requirements."],
+                AppServiceAttestationValue)
+        ];
+
         /// <summary>
         /// Retrieves information about a version-aware workspace tool by its name.
         /// </summary>
@@ -257,6 +276,11 @@ namespace Datahub.Portal.Pages.Workspace.Toolbox
         {
             if (stepper.ActiveStep == stepper.Steps.Last())
             {
+                if (RequiresAppServiceAttestation && !IsAppServiceAttested)
+                {
+                    return;
+                }
+
                 Log("Completing request");
                 _completed = true;
                 StateHasChanged();
@@ -285,6 +309,11 @@ namespace Datahub.Portal.Pages.Workspace.Toolbox
         /// </summary>
         private async Task CompleteRequest()
         {
+            if (RequiresAppServiceAttestation && !IsAppServiceAttested)
+            {
+                return;
+            }
+
             _completionSteps =
             [
                 new CompletionStep { Label = Localizer["Verifying request"], State = "", Task = VerifyRequest },
@@ -530,6 +559,16 @@ namespace Datahub.Portal.Pages.Workspace.Toolbox
             });
 
             _transactions.Revert(transaction);
+
+            if (!RequiresAppServiceAttestation)
+            {
+                _appServiceAttestationSelections = [];
+            }
+        }
+
+        private void HandleAppServiceAttestationChanged(string[]? selectedValues)
+        {
+            _appServiceAttestationSelections = selectedValues ?? [];
         }
 
 #nullable enable

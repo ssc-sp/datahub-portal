@@ -292,7 +292,7 @@ public class TerraformOutputHandler(
             GetStatusMapping(outputVariables[TerraformVariables.OutputAzureAppServiceStatus].Value);
 
         var projectResource = await GetProjectResource(outputVariables,
-            TerraformTemplate.GetTerraformServiceType(TerraformTemplate.AzureAppService));
+            TerraformTemplate.AzureAppServiceServiceTypes);
 
         if (azureAppServiceStatus == TerraformStatus.Completed)
         {
@@ -306,6 +306,13 @@ public class TerraformOutputHandler(
                 ["app_service_hostname"] = appServiceHostName.Value,
                 ["app_service_rg"] = appServiceRg.Value
             };
+
+            // A new web app gets URL rewriting, which most apps need behind the portal proxy.
+            // Later runs keep the workspace's choice, as some apps (e.g. Python Dash) need it off.
+            if (projectResource.CreatedAt is null)
+            {
+                projectResource.Project.WebAppUrlRewritingEnabled = true;
+            }
 
             projectResource.CreatedAt ??= DateTime.UtcNow;
             projectResource.JsonContent = jsonContent.ToString();
@@ -332,7 +339,7 @@ public class TerraformOutputHandler(
 
 
         var projectResource = await GetProjectResource(outputVariables,
-            TerraformTemplate.GetTerraformServiceType(TerraformTemplate.AzureDatabricks));
+            TerraformTemplate.AzureDatabricksServiceTypes);
 
         if (databricksStatus == TerraformStatus.Completed)
         {
@@ -412,7 +419,7 @@ public class TerraformOutputHandler(
 
 
         var projectResource = await GetProjectResource(outputVariables,
-            TerraformTemplate.GetTerraformServiceType(TerraformTemplate.AzurePostgres));
+            TerraformTemplate.AzurePostgresServiceTypes);
 
         if (postgresStatus == TerraformStatus.Completed)
         {

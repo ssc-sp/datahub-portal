@@ -3,6 +3,8 @@
 @using Datahub.Core.Components.Code
 @using Datahub.Portal.Pages.Workspace.Storage.Container
 @using Datahub.Core.Storage
+@using Datahub.Core.Model.Projects
+@using Datahub.Metadata.Model
 @using Datahub.Portal.Components.User
 
 
@@ -52,17 +54,20 @@ else
 @code {
 
     [CascadingParameter(Name = "ProjectAcronym")]
-    public string ProjectAcronym { get; set; }
+    public string ProjectAcronym { get; set; } = null!;
+
+    [CascadingParameter(Name = "Project")]
+    public Datahub_Project Project { get; set; } = null!;
 
     [Parameter]
-    public string DisplayName { get; set; }
+    public string DisplayName { get; set; } = null!;
 
     [Parameter]
-    public CloudStorageContainer Container { get; set; }
+    public CloudStorageContainer Container { get; set; } = null!;
 
     private bool _loading = true;
     private string _root = "/";
-    private Dictionary<string, (string, RenderFragment)> _properties;
+    private Dictionary<string, (string, RenderFragment)> _properties = null!;
     private CloudStorageContainer _lastContainer = default;
 
     protected override async Task OnParametersSetAsync()
@@ -80,7 +85,8 @@ else
                 TryAdd(_properties, Localizer["Account Kind"], azureMetadata.StorageAccountType);
                 TryAdd(_properties, Localizer["Replication"], azureMetadata.GeoRedundancy);
                 TryAdd(_properties, Localizer["Versioning"], azureMetadata.Versioning ? "True" : "False");
-                TryAdd(_properties, Localizer["Url"], (azureMetadata.Url, @<InlineCodeWithCopy>@azureMetadata.Url</InlineCodeWithCopy>));
+                if (Project?.Data_Sensitivity != ClassificationType.ProtectedB)
+                    TryAdd(_properties, Localizer["Url"], (azureMetadata.Url, @<InlineCodeWithCopy>@azureMetadata.Url</InlineCodeWithCopy>));
             }
 
             _loading = false;

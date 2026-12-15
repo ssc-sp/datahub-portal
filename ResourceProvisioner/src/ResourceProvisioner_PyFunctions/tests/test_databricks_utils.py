@@ -149,10 +149,10 @@ class DatabricksUtilsUnityCatalogTests(unittest.TestCase):
 
         self.assertEqual(
             {
-                "Owner": "project_lead",
+                "Owner": "admins",
                 "Admin": "admins",
                 "User": "project_users",
-                "Guest": "project_users",
+                "Guest": "project_guest",
             },
             role_lookup,
         )
@@ -563,6 +563,7 @@ class DatabricksUtilsUnityCatalogTests(unittest.TestCase):
                         types.SimpleNamespace(display_name="project_users", id="users-id"),
                     ]
                 )
+                self.api_client = types.SimpleNamespace(do=lambda *_args, **_kwargs: None)
 
         definition_json = {
             "Workspace": {
@@ -743,6 +744,334 @@ class DatabricksUtilsUnityCatalogTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual("admin@example.com", result["user_name"])
         self.assertNotIn("groups", result)
+
+
+class UnityCatalogAccountGroupsTests(unittest.TestCase):
+    """Tests for syncing the <dbk-name>-lead/-user/-guest Unity Catalog account groups."""
+
+    DBK_NAME = "gcqc-cto-fsdh-dbk-gta62-pre"
+
+    setUp = DatabricksUtilsUnityCatalogTests.setUp
+    tearDown = DatabricksUtilsUnityCatalogTests.tearDown
+    _install_stub_modules = DatabricksUtilsUnityCatalogTests._install_stub_modules
+
+    class FakeApiClient:
+        def __init__(self, members_by_group):
+            self.members_by_group = members_by_group
+            self.patches = {}
+
+        def do(self, method, path, body=None, **_kwargs):
+            group_id = path.rsplit("/", 1)[-1]
+            if method == "GET":
+                return {"id": group_id, "members": self.members_by_group.get(group_id, [])}
+            if method == "PATCH":
+                self.patches[group_id] = body
+                return None
+            raise AssertionError(f"unexpected {method} {path}")
+
+    def _workspace_client(self, groups, users, members_by_group=None):
+        api_client = self.FakeApiClient(members_by_group or {})
+        return types.SimpleNamespace(
+            groups=types.SimpleNamespace(list=lambda: groups),
+            users=types.SimpleNamespace(list=lambda: users),
+            api_client=api_client,
+        )
+
+    def _account_groups(self):
+        return [
+            types.SimpleNamespace(display_name="admins", id="admins-id"),
+            types.SimpleNamespace(display_name="project_lead", id="local-lead-id"),
+            types.SimpleNamespace(display_name=f"{self.DBK_NAME}-lead", id="lead-id"),
+            types.SimpleNamespace(display_name=f"{self.DBK_NAME}-user", id="user-id"),
+            types.SimpleNamespace(display_name=f"{self.DBK_NAME}-guest", id="guest-id"),
+            # another workspace's groups must be ignored
+            types.SimpleNamespace(display_name="gcqc-cto-fsdh-dbk-gta621-pre-lead", id="other-lead-id"),
+        ]
+
+    @staticmethod
+    def _user(user_id, email, object_id):
+        return types.SimpleNamespace(id=user_id, user_name=email, emails=[], external_id=object_id)
+
+    @staticmethod
+    def _added(patch_body):
+        return sorted(
+            member["value"]
+            for operation in patch_body["Operations"] if operation["op"] == "add"
+            for member in operation["value"]["members"]
+        )
+
+    @staticmethod
+    def _removed(patch_body):
+        return sorted(
+            operation["path"].split('"')[1]
+            for operation in patch_body["Operations"] if operation["op"] == "remove"
+        )
+
+    def test_role_lookup_maps_owner_and_admin_to_lead(self) -> None:
+        self.assertEqual(
+            {"Owner": "lead", "Admin": "lead", "User": "user", "Guest": "guest"},
+            self.databricks_utils.get_unity_catalog_account_group_lookup(),
+        )
+
+    def test_get_account_groups_finds_this_workspaces_groups_only(self) -> None:
+        workspace_client = self._workspace_client(self._account_groups(), [])
+        definition_json = {"Workspace": {"Acronym": "GTA62"}}
+
+        groups = self.databricks_utils.get_unity_catalog_account_groups(definition_json, workspace_client)
+
+        self.assertEqual({"lead": "lead-id", "user": "user-id", "guest": "guest-id"},
+                         {suffix: group.id for suffix, group in groups.items()})
+
+    def test_sync_adds_users_to_the_group_of_their_role(self) -> None:
+        users = [
+            self._user("u-owner", "owner@example.com", "oid-owner"),
+            self._user("u-admin", "admin@example.com", "oid-admin"),
+            self._user("u-user", "user@example.com", "oid-user"),
+            self._user("u-guest", "guest@example.com", "oid-guest"),
+        ]
+        workspace_client = self._workspace_client(self._account_groups(), users)
+        definition_json = {"Workspace": {"Acronym": "GTA62", "Users": [
+            {"Email": "owner@example.com", "ObjectId": "oid-owner", "Role": "Owner"},
+            {"Email": "admin@example.com", "ObjectId": "oid-admin", "Role": "Admin"},
+            {"Email": "user@example.com", "ObjectId": "oid-user", "Role": "User"},
+            {"Email": "guest@example.com", "ObjectId": "oid-guest", "Role": "Guest"},
+        ]}}
+
+        self.databricks_utils.synchronize_unity_catalog_account_groups(definition_json, workspace_client)
+
+        patches = workspace_client.api_client.patches
+        self.assertEqual({"lead-id", "user-id", "guest-id"}, set(patches))
+        self.assertEqual(["u-admin", "u-owner"], self._added(patches["lead-id"]))
+        self.assertEqual(["u-user"], self._added(patches["user-id"]))
+        self.assertEqual(["u-guest"], self._added(patches["guest-id"]))
+        self.assertEqual(
+            ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], patches["lead-id"]["schemas"]
+        )
+
+    def test_sync_moves_user_when_role_changes_and_leaves_unknown_members(self) -> None:
+        users = [self._user("u-1", "promoted@example.com", "oid-1")]
+        workspace_client = self._workspace_client(
+            self._account_groups(),
+            users,
+            members_by_group={
+                "guest-id": [{"value": "u-1", "display": "promoted@example.com"}],
+                "lead-id": [{"value": "sp-terraform", "display": "terraform-sp"}],
+            },
+        )
+        definition_json = {"Workspace": {"Acronym": "GTA62", "Users": [
+            {"Email": "promoted@example.com", "ObjectId": "oid-1", "Role": "User"},
+        ]}}
+
+        self.databricks_utils.synchronize_unity_catalog_account_groups(definition_json, workspace_client)
+
+        patches = workspace_client.api_client.patches
+        self.assertEqual({"user-id", "guest-id"}, set(patches))
+        self.assertEqual(["u-1"], self._added(patches["user-id"]))
+        self.assertEqual(["u-1"], self._removed(patches["guest-id"]))
+        self.assertEqual([], self._added(patches["guest-id"]))
+
+    def test_sync_removes_removed_users_already_deleted_from_workspace(self) -> None:
+        workspace_client = self._workspace_client(
+            self._account_groups(),
+            [],
+            members_by_group={
+                "user-id": [
+                    {"value": "u-gone", "display": "Gone@Example.com"},
+                    {"value": "u-other", "display": "other@example.com"},
+                ],
+            },
+        )
+        definition_json = {"Workspace": {"Acronym": "GTA62", "Users": [
+            {"Email": "gone@example.com", "ObjectId": "oid-gone", "Role": "Removed"},
+        ]}}
+
+        self.databricks_utils.synchronize_unity_catalog_account_groups(definition_json, workspace_client)
+
+        patches = workspace_client.api_client.patches
+        self.assertEqual({"user-id"}, set(patches))
+        self.assertEqual(["u-gone"], self._removed(patches["user-id"]))
+
+    def test_sync_makes_no_changes_when_groups_are_up_to_date(self) -> None:
+        users = [self._user("u-guest", "guest@example.com", "oid-guest")]
+        workspace_client = self._workspace_client(
+            self._account_groups(),
+            users,
+            members_by_group={"guest-id": [{"value": "u-guest", "display": "guest@example.com"}]},
+        )
+        definition_json = {"Workspace": {"Acronym": "GTA62", "Users": [
+            {"Email": "guest@example.com", "ObjectId": "oid-guest", "Role": "Guest"},
+        ]}}
+
+        self.databricks_utils.synchronize_unity_catalog_account_groups(definition_json, workspace_client)
+
+        self.assertEqual({}, workspace_client.api_client.patches)
+
+    def test_sync_skips_workspaces_without_account_groups(self) -> None:
+        groups = [types.SimpleNamespace(display_name="project_lead", id="local-lead-id")]
+        workspace_client = self._workspace_client(
+            groups, [self._user("u-1", "owner@example.com", "oid-1")]
+        )
+        definition_json = {"Workspace": {"Acronym": "GTA62", "Users": [
+            {"Email": "owner@example.com", "ObjectId": "oid-1", "Role": "Owner"},
+        ]}}
+
+        self.databricks_utils.synchronize_unity_catalog_account_groups(definition_json, workspace_client)
+
+        self.assertEqual({}, workspace_client.api_client.patches)
+
+
+class WorkspaceRoleGroupsTests(unittest.TestCase):
+    """Tests for putting users in the Databricks workspace group of their portal role."""
+
+    setUp = DatabricksUtilsUnityCatalogTests.setUp
+    tearDown = DatabricksUtilsUnityCatalogTests.tearDown
+    _install_stub_modules = DatabricksUtilsUnityCatalogTests._install_stub_modules
+
+    WORKSPACE_GROUPS_API_PATH = "/api/2.0/preview/scim/v2/Groups"
+
+    class FakeApiClient:
+        def __init__(self):
+            self.patches = []
+
+        def do(self, method, path, body=None, **_kwargs):
+            if method != "PATCH":
+                raise AssertionError(f"unexpected {method} {path}")
+            self.patches.append((path, body))
+
+    class FakeUsersAPI:
+        def __init__(self):
+            self.created = []
+
+        def create(self, **kwargs):
+            self.created.append(kwargs)
+            return kwargs
+
+        def update(self, **_kwargs):
+            raise AssertionError("group membership must be changed on the groups, not with users.update")
+
+    def _workspace_client(self, groups=None):
+        return types.SimpleNamespace(
+            groups=types.SimpleNamespace(list=lambda: groups if groups is not None else self._groups()),
+            users=self.FakeUsersAPI(),
+            api_client=self.FakeApiClient(),
+        )
+
+    @staticmethod
+    def _groups():
+        return [
+            types.SimpleNamespace(display_name="admins", id="admins-id"),
+            types.SimpleNamespace(display_name="project_lead", id="lead-id"),
+            types.SimpleNamespace(display_name="project_users", id="users-id"),
+            types.SimpleNamespace(display_name="project_guest", id="guest-id"),
+            types.SimpleNamespace(display_name="users", id="all-users-id"),
+            types.SimpleNamespace(display_name="gcqc-cto-fsdh-dbk-ndt-dev-lead", id="uc-lead-id"),
+        ]
+
+    @staticmethod
+    def _workspace_user(*group_names_and_ids):
+        groups = [types.SimpleNamespace(display=name, value=group_id) for name, group_id in group_names_and_ids]
+        return types.SimpleNamespace(id="u-1", user_name="person@example.com", groups=groups or None)
+
+    def _changes(self, workspace_client):
+        """Returns the membership changes as (operation, group id) pairs, checking each PATCH request."""
+        changes = []
+        for path, body in workspace_client.api_client.patches:
+            self.assertTrue(path.startswith(self.WORKSPACE_GROUPS_API_PATH + "/"), path)
+            self.assertEqual(["urn:ietf:params:scim:api:messages:2.0:PatchOp"], body["schemas"])
+            group_id = path.rsplit("/", 1)[-1]
+            for operation in body["Operations"]:
+                if operation["op"] == "add":
+                    self.assertEqual([{"value": "u-1"}], operation["value"]["members"])
+                else:
+                    self.assertEqual('members[value eq "u-1"]', operation["path"])
+                changes.append((operation["op"], group_id))
+        return sorted(changes)
+
+    def _set_group(self, workspace_client, workspace_user, role):
+        self.databricks_utils.set_user_group_in_workspace(
+            workspace_client, workspace_user, {"Email": "person@example.com", "Role": role}
+        )
+
+    def test_workspace_lead_is_moved_from_project_lead_to_admins(self) -> None:
+        workspace_client = self._workspace_client()
+        workspace_user = self._workspace_user(("project_lead", "lead-id"), ("users", "all-users-id"))
+
+        self._set_group(workspace_client, workspace_user, "Owner")
+
+        self.assertEqual([("add", "admins-id"), ("remove", "lead-id")], self._changes(workspace_client))
+
+    def test_guest_is_moved_from_project_users_to_project_guest(self) -> None:
+        workspace_client = self._workspace_client()
+        workspace_user = self._workspace_user(("project_users", "users-id"))
+
+        self._set_group(workspace_client, workspace_user, "Guest")
+
+        self.assertEqual([("add", "guest-id"), ("remove", "users-id")], self._changes(workspace_client))
+
+    def test_demoted_workspace_lead_is_removed_from_admins(self) -> None:
+        workspace_client = self._workspace_client()
+        workspace_user = self._workspace_user(("admins", "admins-id"))
+
+        self._set_group(workspace_client, workspace_user, "User")
+
+        self.assertEqual([("add", "users-id"), ("remove", "admins-id")], self._changes(workspace_client))
+
+    def test_user_without_groups_is_added_to_the_group_of_their_role(self) -> None:
+        workspace_client = self._workspace_client()
+        workspace_user = self._workspace_user()
+
+        self._set_group(workspace_client, workspace_user, "Owner")
+
+        self.assertEqual([("add", "admins-id")], self._changes(workspace_client))
+
+    def test_no_changes_when_user_is_already_in_the_group_of_their_role(self) -> None:
+        workspace_client = self._workspace_client()
+        workspace_user = self._workspace_user(("admins", "admins-id"), ("users", "all-users-id"))
+
+        self._set_group(workspace_client, workspace_user, "Admin")
+
+        self.assertEqual([], self._changes(workspace_client))
+
+    def test_other_groups_are_left_alone(self) -> None:
+        workspace_client = self._workspace_client()
+        workspace_user = self._workspace_user(
+            ("project_guest", "guest-id"),
+            ("users", "all-users-id"),
+            ("gcqc-cto-fsdh-dbk-ndt-dev-lead", "uc-lead-id"),
+        )
+
+        self._set_group(workspace_client, workspace_user, "Guest")
+
+        self.assertEqual([], self._changes(workspace_client))
+
+    def test_groups_are_unchanged_when_the_role_group_does_not_exist(self) -> None:
+        groups = [group for group in self._groups() if group.display_name != "project_guest"]
+        workspace_client = self._workspace_client(groups)
+        workspace_user = self._workspace_user(("project_users", "users-id"))
+
+        self._set_group(workspace_client, workspace_user, "Guest")
+
+        self.assertEqual([], self._changes(workspace_client))
+
+    def test_new_workspace_lead_is_created_in_admins(self) -> None:
+        workspace_client = self._workspace_client()
+
+        self.databricks_utils.create_new_user_in_workspace(
+            workspace_client, {"Email": "lead@example.com", "Role": "Owner", "ObjectId": "oid-lead"}
+        )
+
+        created = workspace_client.users.created[0]
+        self.assertEqual(["admins-id"], [group.kwargs["value"] for group in created["groups"]])
+
+    def test_new_guest_is_created_in_project_guest(self) -> None:
+        workspace_client = self._workspace_client()
+
+        self.databricks_utils.create_new_user_in_workspace(
+            workspace_client, {"Email": "guest@example.com", "Role": "Guest", "ObjectId": "oid-guest"}
+        )
+
+        created = workspace_client.users.created[0]
+        self.assertEqual(["guest-id"], [group.kwargs["value"] for group in created["groups"]])
 
 
 if __name__ == "__main__":

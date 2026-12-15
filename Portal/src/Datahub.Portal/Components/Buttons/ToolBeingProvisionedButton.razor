@@ -1,7 +1,10 @@
-<SpinnerButton Variant="@Variant">
-    @Localizer["Tool is being provisioned"]
-</SpinnerButton>
-
+@using GcdsWrapper.Blazor
+<MudStack Row Spacing="0" AlignItems="AlignItems.Center">
+    <MudProgressCircular Indeterminate Color="Color.Dark" Class="ml-2 mr-4" Size="Size.Small" />
+    <GcdsText MarginBottom="0">
+        @Localizer["Tool is being provisioned"]
+    </GcdsText>
+</MudStack>
 
 @code {
 
