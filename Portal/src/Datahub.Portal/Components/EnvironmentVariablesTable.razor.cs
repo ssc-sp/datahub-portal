@@ -213,6 +213,64 @@ namespace Datahub.Portal.Components
             }
         }
 
+        private bool _isSyncingDatabase;
+        private bool _databaseVariablesEnabled;
+
+        private const string SyncDatabaseVariablesTooltip =
+            "Checks whether this workspace has a PostgreSQL database. If it does, adds or updates the database connection variables (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD). If it doesn't, removes them. Restart the web app to apply the changes.";
+
+        private async Task<bool> GetDatabaseVariablesEnabled()
+        {
+            try
+            {
+                return await _webAppMgmtService.IsDatabaseEnvironmentVariablesEnabled(projectAcronym);
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning(e, "Could not read the database variables state for workspace {WorkspaceAcronym}", projectAcronym);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Turns the database connection variables on when the workspace has a PostgreSQL database and off when it
+        /// doesn't. They are applied at the next restart, like the other environment variables.
+        /// </summary>
+        private async Task SyncDatabaseVariablesAsync()
+        {
+            _isSyncingDatabase = true;
+            try
+            {
+                var wasEnabled = _databaseVariablesEnabled;
+                var hasDatabase = await _webAppMgmtService.SyncDatabaseEnvironmentVariables(projectAcronym);
+                _databaseVariablesEnabled = hasDatabase;
+
+                if (hasDatabase)
+                {
+                    needsRestart = true;
+                    _snackbar.Add(Localizer["The database variables are synced. Restart your web application to apply them."], Severity.Success);
+                }
+                else if (wasEnabled)
+                {
+                    needsRestart = true;
+                    _snackbar.Add(Localizer["This workspace has no database, so the database variables will be removed. Restart your web application to apply the change."], Severity.Success);
+                }
+                else
+                {
+                    _snackbar.Add(Localizer["This workspace has no database, so there are no database variables to add."], Severity.Info);
+                }
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to sync the database variables for workspace {WorkspaceAcronym}", projectAcronym);
+                _snackbar.Add(Localizer["Error syncing the database variables."], Severity.Error);
+            }
+            finally
+            {
+                _isSyncingDatabase = false;
+            }
+        }
+
         public string GetHiddenValue(string value)
         {
             if (string.IsNullOrWhiteSpace(value))

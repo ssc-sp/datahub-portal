@@ -1,4 +1,13 @@
 {
+  "Sync database variables": "Sync database variables",
+  "Syncing...": "Syncing...",
+  "Checks whether this workspace has a PostgreSQL database. If it does, adds or updates the database connection variables (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD). If it doesn't, removes them. Restart the web app to apply the changes.": "Checks whether this workspace has a PostgreSQL database. If it does, adds or updates the database connection variables (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD). If it doesn't, removes them. Restart the web app to apply the changes.",
+  "The web application gets the database connection variables: PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD.": "The web application gets the database connection variables: PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD.",
+  "The web application doesn't get the database connection variables.": "The web application doesn't get the database connection variables.",
+  "The database variables are synced. Restart your web application to apply them.": "The database variables are synced. Restart your web application to apply them.",
+  "This workspace has no database, so the database variables will be removed. Restart your web application to apply the change.": "This workspace has no database, so the database variables will be removed. Restart your web application to apply the change.",
+  "This workspace has no database, so there are no database variables to add.": "This workspace has no database, so there are no database variables to add.",
+  "Error syncing the database variables.": "Error syncing the database variables.",
   "Image access": "Image access",
   "The image is in a private registry": "The image is in a private registry",
   "Registry username": "Registry username",

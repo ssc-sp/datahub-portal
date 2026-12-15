@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bunit;
 using Datahub.Application.Services.Security;
 using Datahub.Application.Services.UserManagement;
+using Datahub.Application.Services.WebApp;
 using Datahub.Core.Data;
 using Datahub.Core.Model.Context;
 using Datahub.Core.Model.Projects;
@@ -179,6 +180,7 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
         Services.AddSingleton(_keyVault);
         Services.AddSingleton(Substitute.For<ILogger<EnvironmentVariablesTable>>());
         Services.AddSingleton(Substitute.For<ISnackbar>());
+        Services.AddSingleton(Substitute.For<IWorkspaceWebAppManagementService>());
 
         _keyVault.GetSecretAsync(WorkspaceAcronym, "api-key").Returns("private-value");
         _keyVault.GetSecretAsync(WorkspaceAcronym, "missing-key").Returns((string?)null);

@@ -1,5 +1,6 @@
 @using Datahub.Core.Model.Projects
 @using Datahub.Application.Services.UserManagement
+@using Datahub.Application.Services.WebApp
 @using GcdsWrapper.Blazor
 
 @inject IKeyVaultUserService keyVaultUserService
@@ -7,6 +8,7 @@
 @inject ILogger<EnvironmentVariablesTable> _logger
 @inject ISnackbar _snackbar
 @inject IUserInformationService _userInformationService
+@inject IWorkspaceWebAppManagementService _webAppMgmtService
 
 <GcdsHeading Tag="h2">
   @Localizer["Environment variables"]
@@ -82,10 +84,23 @@ else
             </div>
           }
 
-          <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary" Disabled="@_isSaving"
-                      OnClick="StartAddingEnvironmentVariable">
-            @Localizer["Add environment variable"]
-          </GcdsButton>
+            <div class="d-flex flex-wrap gap-2">
+                <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary" Disabled="@(_isSaving || _isSyncingDatabase)"
+                    OnClick="StartAddingEnvironmentVariable">
+                    @Localizer["Add environment variable"]
+                </GcdsButton>
+                <MudTooltip Text="@Localizer[SyncDatabaseVariablesTooltip]" ShowOnFocus="true" Placement="Placement.Top">
+                    <GcdsButton Id="sync-database-variables-button" Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary"
+                        Disabled="@(_isSaving || _isSyncingDatabase)" OnClick="SyncDatabaseVariablesAsync">
+                        @Localizer[_isSyncingDatabase ? "Syncing..." : "Sync database variables"]
+                    </GcdsButton>
+                </MudTooltip>
+            </div>
+            <GcdsText Size="GcdsTextSize.Small" role="status">
+                @Localizer[_databaseVariablesEnabled
+                    ? "The web application gets the database connection variables: PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD."
+                    : "The web application doesn't get the database connection variables."]
+            </GcdsText>
         </section>
       }
 
@@ -173,6 +188,7 @@ else
           .FirstOrDefault(u => u.PortalUser.Id == currentUser.Id &&
                                u.Project.Project_Acronym_CD == projectAcronym);
       envVars = await GetEnvironmentVariables();
+      _databaseVariablesEnabled = isEditable && await GetDatabaseVariablesEnabled();
       loading = false;
       StateHasChanged();
     }
