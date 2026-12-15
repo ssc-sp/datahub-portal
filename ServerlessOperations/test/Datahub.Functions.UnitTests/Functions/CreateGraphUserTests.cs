@@ -25,6 +25,7 @@ namespace Datahub.Functions.UnitTests.Functions
         [SetUp]
         public void Setup()
         {
+            // The function uses the configuration to get the SP_GROUP_ID, which is required for the invitation.
             var loggerFactory = Substitute.For<ILoggerFactory>(); 
             var httpClientFactory = Substitute.For<IHttpClientFactory>();
             var httpClient = new HttpClient();
