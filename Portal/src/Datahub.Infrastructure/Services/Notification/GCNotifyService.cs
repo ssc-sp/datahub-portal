@@ -225,11 +225,7 @@ public class GCNotifyService : IGCNotifyService
     public string GetTemplateId(string templateName, string mappingsJson)
     {
         _logger.LogDebug("Resolving template id for templateName={TemplateName}", templateName);
-        return ResolveTemplateId(templateName, mappingsJson);
-    }
-
-    internal static string ResolveTemplateId(string templateName, string mappingsJson)
-    {
+        
         if (string.IsNullOrWhiteSpace(mappingsJson))
         {
             throw new InvalidOperationException("GC Notify template mappings in docs/gcnotify-mappings.json are empty.");
