@@ -36,6 +36,15 @@
             @* TODO: expand/popup to show error *@
         </MudStack>
     }
+    else if (File.UploadStatus == OpenDataPublishFileUploadStatus.RemovingInProgress)
+    {
+        <MudStack Row AlignItems=@AlignItems.Center>
+            @* <DHIcon Icon=@Icons.Material.Filled.Cancel Color=@Color.Error Size=@Size.Medium /> *@
+            <GcdsIcon Name="warning-triangle" />
+            <GcdsText>@Localizer["File is being removed"]</GcdsText>
+            @* TODO: expand/popup to show error *@
+        </MudStack>
+    }
 }
 else
 {

@@ -70,19 +70,21 @@
         </MudTd> *@
         <MudTd>
             <GcdsButton Type="GcdsButtonType.Button"
-                        Role="GcdsButtonRole.Danger" >
+                        Role="GcdsButtonRole.Danger"
+                        OnClick="() => RemoveFile(context)"
+                        Disabled="(context.UploadStatus == OpenDataPublishFileUploadStatus.RemovingInProgress)">
                 @Localizer["Remove file"]
             </GcdsButton>
         </MudTd>
     </RowTemplate>
 </MudTable>
 
-<GcdsButton Type="GcdsButtonType.Link"
+@* <GcdsButton Type="GcdsButtonType.Button"
             Role="GcdsButtonRole.Primary"
             OnClick=@UpdateSubmission
-            Disabled >
+            >
     @Localizer["Update"]
-</GcdsButton>
+</GcdsButton> *@
 @* <DHButton Color=@Color.Primary
           Variant=@Variant.Filled
           OnClick=@UpdateSubmission
@@ -158,10 +160,12 @@
 
     private async Task UpdateSubmission()
     {
-        if (OnSubmissionUpdated.HasDelegate)
-        {
-            await OnSubmissionUpdated.InvokeAsync();
-        }
+        // Console.WriteLine("nothing happening");
+        // if (OnSubmissionUpdated.HasDelegate)
+        // {
+        Console.WriteLine("yes updating");
+        await OnSubmissionUpdated.InvokeAsync();
+        // }
     }
 
     public async Task UploadFileHandler(OpenDataPublishFile file)
@@ -186,7 +190,8 @@
     {
         if(Submission != null && Submission.Files.Contains(file))
         {
-            Submission.Files.Remove(file);
+            file.UploadStatus = OpenDataPublishFileUploadStatus.RemovingInProgress;
+            // Submission.Files.Remove(file);
         }
     }
 }

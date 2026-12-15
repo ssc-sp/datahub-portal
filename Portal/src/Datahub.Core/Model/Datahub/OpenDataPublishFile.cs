@@ -1,4 +1,4 @@
-﻿using Datahub.Core.Model.CloudStorage;
+using Datahub.Core.Model.CloudStorage;
 
 namespace Datahub.Core.Model.Datahub
 {
@@ -109,6 +109,11 @@ namespace Datahub.Core.Model.Datahub
         /// <summary>
         /// The file upload has failed.
         /// </summary>
-        Failed
+        Failed,
+
+        /// <summary>
+        /// The file is being removed.
+        /// </summary>
+        RemovingInProgress
     }
 }

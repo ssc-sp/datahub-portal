@@ -89,7 +89,7 @@ public class ApprovalForm
     // 2
     /** Section: Access to Information **/
     [AeFormCategory("Mandatory Release Criteria")]
-    public bool Subject_To_Exceptions_Or_Exclusions_FLAG { get; set; }
+    public bool Subject_To_Exceptions_Or_Eclusions_FLAG { get; set; }
 
     // 3
     /** Section: Authority to Release **/

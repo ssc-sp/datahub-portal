@@ -49,7 +49,13 @@
             else if (_currentPage == FileSubmissionPage)
             {
                 <PublishingFileSubmission WorkspaceAcronym="@WorkspaceAcronym"
+                                          OnSubmissionUpdated="OnSubmissionUpdated"
                                           Submission="@Submission" />
+                <GcdsButton Type="GcdsButtonType.Button"
+                            Role="GcdsButtonRole.Primary"
+                            OnClick=@UpdateSubmission >
+    @Localizer["Update"]
+</GcdsButton>
             }
             else if (_currentPage == ImsoPage)
             {

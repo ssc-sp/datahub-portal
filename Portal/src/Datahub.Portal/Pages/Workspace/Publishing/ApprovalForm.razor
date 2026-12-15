@@ -12,12 +12,12 @@
 @if (_loaded)
 {
     <MudStack>
-        @* <GcdsHeading Tag="h3">@Localizer["Open Government Publishing Criteria"]</GcdsHeading> *@
-        <MudForm Model="@_approvalForm" IsValid="@_areFlagsChecked" IsValidChanged="IsValidChanged">
+        <MudForm Model="@_approvalForm" @oninput="IsValidChanged">
             <GcdsInput @bind-Value="_approvalForm.Dataset_Title_TXT"
                        Id="open-gov-dataset-title"
                        Name="open-gov-dataset-title"
                        Label="@Localizer["Dataset title"]"
+                       OnChange="IsChanged"
                        Required />
             <GcdsRadios Name="open-government-data-type"
                         Legend="@Localizer["Data type"]"
@@ -33,51 +33,63 @@
                        Id="open-gov-department-name"
                        Name="open-gov-department-name"
                        Label="@Localizer["Department"]"
+                       OnChange="IsChanged"
                        Disabled/>
             <GcdsInput @bind-Value="_approvalForm.Name_NAME"
                        Id="open-gov-uploader-name"
                        Name="open-gov-uploader-name"
                        Label="@Localizer["Uploader name"]"
+                       OnChange="IsChanged"
                        Disabled />
             <GcdsInput @bind-Value="_approvalForm.Email_EMAIL"
                        Id="open-gov-uploader-email"
                        Name="open-gov-uploader-email"
                        Label="@Localizer["Uploader email"]"
+                       OnChange="IsChanged"
                        Disabled />
             <GcdsInput @bind-Value="_approvalForm.Phone_TXT"
                        Id="open-gov-uploader-phone"
                        Name="open-gov-uploader-phone"
                        Label="@Localizer["Uploader phone number"]"
+                       OnChange="IsChanged"
                        Required />
             <GcdsInput @bind-Value="_approvalForm.Sector_NAME"
                        Id="open-gov-sector-name"
                        Name="open-gov-sector-name"
                        Label="@Localizer["Sector"]"
+                       OnChange="IsChanged"
                        Required />
             <GcdsInput @bind-Value="_approvalForm.Branch_NAME"
                        Id="open-gov-branch-name"
                        Name="open-gov-branch-name"
                        Label="@Localizer["Branch"]"
+                       OnChange="IsChanged"
                        Required />
             <GcdsInput @bind-Value="_approvalForm.Division_NAME"
                        Id="open-gov-division-name"
                        Name="open-gov-division-name"
                        Label="@Localizer["Division"]"
+                       OnChange="IsChanged"
                        Required />
             <GcdsInput @bind-Value="_approvalForm.Section_NAME"
                        Id="open-gov-section-name"
                        Name="open-gov-section-name"
                        Label="@Localizer["Section"]"
+                       OnChange="IsChanged"
                        Required />
-            @* <GcdsCheckboxes Name="open-government-flags"
-                            Legend="@Localizer["Flags"]"
-                            Options="OpenGovernmentFlagOptions"
-                            Value="@OpenGovernmentFlags"
-                            ValueChanged="HandleFlagsChanged"
-                            ValueExpression="() => OpenGovernmentFlags" /> *@
+            @for(int i=0; i < OpenGovernmentFlagOptions.Count(); i++)
+            {
+                <GcdsCheckboxes Name="open-government-flags"
+                                Legend="@Localizer["Flags"]"
+                                Options="OpenGovernmentFlagOptions[i]"
+                                Value="FlagsChecked[i]"
+                                ValueChanged="HandleFlagsChanged"
+                                ValueExpression="() => OpenGovernmentFlags" />
+            }
             <GcdsButton Type="GcdsButtonType.Button"
                         Role="GcdsButtonRole.Primary"
-                        OnClick="HandleValidSubmit">
+                        OnClick="HandleValidSubmit"
+                        Disabled="_isNotChanged">
                 @Localizer["Save Changes"]
             </GcdsButton>
         </MudForm>
@@ -124,12 +136,8 @@
     public EventCallback<bool> IsNextPageDisabledChanged { get; set; }
 
     private bool _loaded = false;
+    private bool _isNotChanged = true;
     private GCHostingWorkspaceDetails? _workspace;
-
-    // private List<OrganizationLevel> _sectors = new(); 
-    // private List<OrganizationLevel> _branches = new(); 
-    // private List<OrganizationLevel> _divisions = new();
-    // private List<OrganizationLevel> _sections = new();
 
     private int _sectorId = -1;
     private int _branchId = -1;
@@ -137,11 +145,6 @@
     private int _sectionId = -1; 
 
     private bool _isFrench;
-
-    // private List<string> Sectors => LocalizeChoices(_sectors);
-    // private List<string> Branches => LocalizeChoices(_branches.Where(b => b.ParentId == _sectorId));
-    // private List<string> Divisions => LocalizeChoices(_divisions.Where(d => d.ParentId == _branchId));
-    // private List<string> Sections => LocalizeChoices(_sections.Where(d => d.ParentId == _divisionId));
 
     private List<string> LocalizeChoices(IEnumerable<OrganizationLevel> levels) 
         => levels.Select(s => !_isFrench ? s.EnglishLabel : s.FrenchLabel).OrderBy(s => s).ToList();
@@ -165,43 +168,79 @@
 
     private bool _areFlagsChecked = false;
     private string[] OpenGovernmentFlags = [];
-    private List<GcdsCheckboxOption> OpenGovernmentFlagOptions =>
+    private string[][] FlagsChecked = new string[11][];
+
+    private List<List<GcdsCheckboxOption>> OpenGovernmentFlagOptions = new List<List<GcdsCheckboxOption>>();
+
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionConfidentiality =>
     [
-            new("flag-confidentiality", Localizer["APPROVAL-FORM.Confidentiality_FLAG"], "flag-confidentiality"),
-            new("flag-exemptions", Localizer["APPROVAL-FORM.Subject_To_Exceptions_Or_Exclusions_FLAG"], "flag-exemptions"),
-            new("APPROVAL-FORM.Authority_To_Release_FLAG", Localizer["APPROVAL-FORM.Authority_To_Release_FLAG"], "APPROVAL-FORM.Authority_To_Release_FLAG"),
-            new("APPROVAL-FORM.Privacy_Exemption_FLAG", Localizer["APPROVAL-FORM.Privacy_Exemption_FLAG"], "APPROVAL-FORM.Privacy_Exemption_FLAG"),
-            new("APPROVAL-FORM.Private_Personal_Information_FLAG", Localizer["APPROVAL-FORM.Private_Personal_Information_FLAG"], "APPROVAL-FORM.Private_Personal_Information_FLAG"),
-            new("APPROVAL-FORM.Accessible_Format_FLAG", Localizer["APPROVAL-FORM.Accessible_Format_FLAG"], "APPROVAL-FORM.Accessible_Format_FLAG"),
-            new("APPROVAL-FORM.Machine_Readable_FLAG", Localizer["APPROVAL-FORM.Machine_Readable_FLAG"], "APPROVAL-FORM.Machine_Readable_FLAG"),
-            new("APPROVAL-FORM.Non_Propietary_Format_FLAG", Localizer["APPROVAL-FORM.Non_Propietary_Format_FLAG"], "APPROVAL-FORM.Non_Propietary_Format_FLAG"),
-            new("APPROVAL-FORM.Localized_FLAG", Localizer["APPROVAL-FORM.Localized_FLAG"], "APPROVAL-FORM.Localized_FLAG"),
-            new("APPROVAL-FORM.Security_Compliant_FLAG", Localizer["APPROVAL-FORM.Security_Compliant_FLAG"], "APPROVAL-FORM.Security_Compliant_FLAG"),
+            new("APPROVAL-FORM.Confidentiality_FLAG", Localizer["APPROVAL-FORM.Confidentiality_FLAG"], "APPROVAL-FORM.Confidentiality_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionExceptions =>
+    [
+            new("APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG", Localizer["APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG"], "APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionAuthority =>
+    [
+            new("APPROVAL-FORM.Authority_To_Release_FLAG", Localizer["APPROVAL-FORM.Authority_To_Release_FLAG"], "APPROVAL-FORM.Authority_To_Release_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionPrivacy =>
+    [
+            new("APPROVAL-FORM.Privacy_Exemption_FLAG", Localizer["APPROVAL-FORM.Privacy_Exemption_FLAG"], "APPROVAL-FORM.Privacy_Exemption_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionPrivate =>
+    [
+            new("APPROVAL-FORM.Private_Personal_Information_FLAG", Localizer["APPROVAL-FORM.Private_Personal_Information_FLAG"], "APPROVAL-FORM.Private_Personal_Information_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionAccessible =>
+    [
+            new("APPROVAL-FORM.Accessible_Format_FLAG", Localizer["APPROVAL-FORM.Accessible_Format_FLAG"], "APPROVAL-FORM.Accessible_Format_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionMachine =>
+    [
+            new("APPROVAL-FORM.Machine_Readable_FLAG", Localizer["APPROVAL-FORM.Machine_Readable_FLAG"], "APPROVAL-FORM.Machine_Readable_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionProprietary =>
+    [
+            new("APPROVAL-FORM.Non_Propietary_Format_FLAG", Localizer["APPROVAL-FORM.Non_Propietary_Format_FLAG"], "APPROVAL-FORM.Non_Propietary_Format_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionLocalized =>
+    [
+            new("APPROVAL-FORM.Localized_FLAG", Localizer["APPROVAL-FORM.Localized_FLAG"], "APPROVAL-FORM.Localized_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionSecurity =>
+    [
+            new("APPROVAL-FORM.Security_Compliant_FLAG", Localizer["APPROVAL-FORM.Security_Compliant_FLAG"], "APPROVAL-FORM.Security_Compliant_FLAG")
+    ];
+    private List<GcdsCheckboxOption> OpenGovernmentFlagOptionCompliant =>
+    [
             new("APPROVAL-FORM.Misc_Compliant_FLAG", Localizer["APPROVAL-FORM.Misc_Compliant_FLAG"], "APPROVAL-FORM.Misc_Compliant_FLAG")
     ];
 
     protected override async Task OnInitializedAsync()
     {
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionConfidentiality);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionExceptions);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionAuthority);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionPrivacy);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionPrivate);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionAccessible);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionMachine);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionProprietary);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionLocalized);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionSecurity);
+        OpenGovernmentFlagOptions.Add(OpenGovernmentFlagOptionCompliant);
+
         await LoadOrCreateApprovalForm();
         _isFrench = CultureInfo.CurrentCulture.Name.StartsWith("fr", StringComparison.InvariantCulture);
 
-        // _sectors = await OrganizationLevelsService.GetSectors();
-        // _branches = await OrganizationLevelsService.GetBranches();
-        // _divisions = await OrganizationLevelsService.GetDivisions();
-        // _sections = await OrganizationLevelsService.GetSections();
-
-        // _sectorId = GetChoiceId(_sectors, _approvalForm.Sector_NAME);
-        // _branchId = GetChoiceId(_branches, _approvalForm.Branch_NAME, _sectorId);
-        // _divisionId = GetChoiceId(_divisions, _approvalForm.Division_NAME, _branchId);
-        // _sectionId = GetChoiceId(_sections, _approvalForm.Section_NAME, _sectionId);
         try
         {
             await using var context = await ContextFactory.CreateDbContextAsync();
             var project = await context.Projects
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Project_Acronym_CD == ProjectAcronym);
-            Console.WriteLine("hey " + ProjectAcronym);
-            Console.WriteLine("hey " + project?.ParentGCHostingBudgetId);
+
             if (project?.ParentGCHostingBudgetId is int parentBudgetId)
             {
                 _workspace = await context.GCHostingWorkspaceDetails
@@ -220,6 +259,8 @@
             if(_workspace != null)
             {
                 _approvalForm.Department_NAME = _workspace.DepartmentName;
+
+
             }
         }
     }
@@ -243,6 +284,7 @@
             _approvalForm = new();
             dbForm.CopyPublicPropertiesTo(_approvalForm);
         }
+        AddFlags(dbForm);
     }
 
     private bool _validMandatoryCheckboxes = true;
@@ -250,7 +292,7 @@
     private static IEnumerable<bool> MandatoryCriteria(Data.Forms.ShareWorkflow.ApprovalForm form)
     {
         yield return form.Confidentiality_FLAG;
-        yield return form.Subject_To_Exceptions_Or_Exclusions_FLAG;
+        yield return form.Subject_To_Exceptions_Or_Eclusions_FLAG;
         yield return form.Authority_To_Release_FLAG;
         yield return form.Privacy_Exemption_FLAG;
         yield return form.Private_Personal_Information_FLAG;
@@ -271,12 +313,17 @@
 
     private async Task HandleValidSubmit()
     {
-        _validMandatoryCheckboxes = ValidMandatoryReleaseCriteria();
+        // _validMandatoryCheckboxes = ValidMandatoryReleaseCriteria();
 
         var dbForm = new Datahub.Metadata.Model.ApprovalForm();
         _approvalForm.CopyPublicPropertiesTo(dbForm);
 
+        Console.WriteLine("exclusions flag: " + _approvalForm.Subject_To_Exceptions_Or_Eclusions_FLAG);
+        Console.WriteLine("exclusions flag: " + dbForm.Subject_To_Exceptions_Or_Eclusions_FLAG);
+
         _approvalForm.ApprovalFormId = await MetadataBrokerService.SaveApprovalForm(dbForm);
+
+        _isNotChanged = true;
 
         await OnSubmitForm.InvokeAsync(new(_approvalForm.ApprovalFormId, _validMandatoryCheckboxes));
     }
@@ -311,37 +358,6 @@
             () => new string[] { Data.Forms.ShareWorkflow.ApprovalForm.DATASET_DATA_TYPE_VALUE, Data.Forms.ShareWorkflow.ApprovalForm.OPEN_INFORMATION_DATA_TYPE_VALUE });
         // await SetupOrganizations(context);
     }
-
-    // private async Task SetupOrganizations(Forms.IModelFormContext context)
-    // {
-    //     var rawOrgs = await MetadataBrokerService.GetFieldChoices(ORGANIZATION_FIELD_NAME);
-    //     var orgNames = rawOrgs.Select(r => _isFrench ? r.Label_French_TXT : r.Label_English_TXT).Order();
-    //     context.RegisterOptionValueProperty<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Department_NAME, () => orgNames);
-    // }
-
-    // private void RefreshBranches(Forms.IModelFormContext context)
-    // {
-    //     _branchId = -1;
-    //     _approvalForm.Branch_NAME = string.Empty;
-    //     context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Branch_NAME);
-    //     RefreshDivisions(context);
-    // }
-
-    // private void RefreshDivisions(Forms.IModelFormContext context)
-    // {
-    //     _divisionId = -1;
-    //     _approvalForm.Division_NAME = string.Empty;
-    //     context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Division_NAME);
-    //     RefreshSections(context);
-    // }
-
-    // private void RefreshSections(Forms.IModelFormContext context)
-    // {
-    //     _sectionId = -1;
-    //     _approvalForm.Section_NAME = string.Empty;
-    //     context.RefreshOptions<Data.Forms.ShareWorkflow.ApprovalForm>(p => p.Section_NAME);
-    // }
-
     private string GetDataLabel(string propName) => Localizer[MakeLabelKey(propName)];
 
     private string LocalizerFunction(string s) => s is null ? s : Localizer[s];
@@ -352,15 +368,105 @@
     {
         if (values != null)
         {
+            foreach(var vale in values)
+            {
+                Console.WriteLine(vale);
+            }
+            Console.WriteLine(values.Count());
+
+            //If box is unchecked
+            if(values.Count() < 1)
+            {
+                
+            }
             // Console.WriteLine(values.Count() + ", " + OpenGovernmentFlagOptions.Count() + ": " + (values.Count() == OpenGovernmentFlagOptions.Count()));
-            _areFlagsChecked = (values.Count() == OpenGovernmentFlagOptions.Count());
-            Console.WriteLine(_areFlagsChecked);
+        }
+    }
+
+    private void CheckFlag(string flag)
+    {
+
+        switch (flag)
+        {
+            case "APPROVAL-FORM.Confidentiality_FLAG":
+                Console.WriteLine("_approvalForm.Confidentiality_FLAG is true");
+                _approvalForm.Confidentiality_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG":
+                Console.WriteLine("APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG is true");
+                _approvalForm.Subject_To_Exceptions_Or_Eclusions_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Authority_To_Release_FLAG":
+                Console.WriteLine("Authority_To_Release_FLAG is true");
+                _approvalForm.Authority_To_Release_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Privacy_Exemption_FLAG":
+                Console.WriteLine("Privacy_Exemption_FLAG is true");
+                _approvalForm.Privacy_Exemption_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Private_Personal_Information_FLAG":
+                Console.WriteLine("Private_Personal_Information_FLAG is true");
+                _approvalForm.Private_Personal_Information_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Accessible_Format_FLAG":
+                Console.WriteLine("Accessible_Format_FLAG is true");
+                _approvalForm.Accessible_Format_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Machine_Readable_FLAG":
+                Console.WriteLine("Machine_Readable_FLAG is true");
+                _approvalForm.Machine_Readable_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Non_Propietary_Format_FLAG":
+                Console.WriteLine("Non_Propietary_Format_FLAG is true");
+                _approvalForm.Non_Propietary_Format_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Localized_FLAG":
+                Console.WriteLine("Localized_FLAG is true");
+                _approvalForm.Localized_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Security_Compliant_FLAG":
+                Console.WriteLine("Security_Compliant_FLAG is true");
+                _approvalForm.Security_Compliant_FLAG = true;
+                return;
+            case "APPROVAL-FORM.Misc_Compliant_FLAG":
+                Console.WriteLine("Misc_Compliant_FLAG is true");
+                _approvalForm.Misc_Compliant_FLAG = true;
+                return;
+            default:
+                return;
+
+        }
+    }
+    private void AddFlags(Datahub.Metadata.Model.ApprovalForm form)
+    {
+
+        if (form.Confidentiality_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Confidentiality_FLAG"); }
+        if (form.Subject_To_Exceptions_Or_Eclusions_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Subject_To_Exceptions_Or_Eclusions_FLAG"); }
+        if (form.Authority_To_Release_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Authority_To_Release_FLAG"); }
+        if (form.Privacy_Exemption_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Privacy_Exemption_FLAG"); }
+        if (form.Private_Personal_Information_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Private_Personal_Information_FLAG"); }
+        if (form.Accessible_Format_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Accessible_Format_FLAG"); }
+        if (form.Machine_Readable_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Machine_Readable_FLAG"); }
+        if (form.Non_Propietary_Format_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Non_Propietary_Format_FLAG"); }
+        if (form.Localized_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Localized_FLAG"); }
+        if (form.Security_Compliant_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Security_Compliant_FLAG"); }
+        if (form.Misc_Compliant_FLAG) { OpenGovernmentFlags.Append("APPROVAL-FORM.Misc_Compliant_FLAG"); }
+        foreach(var v in OpenGovernmentFlags)
+        {
+            Console.WriteLine(v);
         }
     }
 
     private Task IsValidChanged()
     {
-        IsNextPageDisabled = (_areFlagsChecked);
+        // Console.WriteLine("isvalid has changed");
+        // IsNextPageDisabled = (!_areFlagsChecked);
+        IsNextPageDisabled = false;
         return IsNextPageDisabledChanged.InvokeAsync(IsNextPageDisabled);
+    }
+
+    private void IsChanged()
+    {
+        _isNotChanged = false;
     }
 }
