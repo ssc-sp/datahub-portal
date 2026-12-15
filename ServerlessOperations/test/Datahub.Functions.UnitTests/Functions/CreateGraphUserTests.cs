@@ -1,11 +1,11 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Datahub.Application.Services.Notification;
 using Datahub.Application.Services.UserManagement;
-using Datahub.Infrastructure.Services.UserManagement;
 using FluentAssertions;
 using MassTransit;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -42,74 +42,72 @@ namespace Datahub.Functions.UnitTests.Functions
             _function = new CreateGraphUser(loggerFactory, _azureConfig, _azureManagementService, _sendEndpointProvider, _gcNotifyService);
         }
 
-        [Test]
-        public async Task RunAsync_ShouldReturnBadRequest_WhenEmailIsInvalid()
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase("{")]
+        [TestCase("null")]
+        [TestCase("{\"email\":\"invalid\"}")]
+        public async Task InvalidRequestReturnsBadRequestBeforeContactingGraph(string body)
         {
-            // Arrange
-            var request = new CreateUserRequest("invalid-email", "false", "datahub");
-            var requestBody = JsonSerializer.Serialize(request);
-            var httpRequestData = TestHelper.CreateHttpRequestData(requestBody);
+            var result = await _function.RunAsync(TestHelper.CreateHttpRequestData(body));
 
-            // Act
-            var result = await _function.RunAsync(httpRequestData);
+            result.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await ReadBody(result))["error"].Should().NotBeNull();
+            await _azureManagementService.DidNotReceive().GetAuthenticatedClient();
+        }
 
-            // Assert
-            result.Should().BeOfType<BadRequestObjectResult>();
-            ((BadRequestObjectResult)result).Value.Should().Be("Please pass a valid email address in the request body");
+        [TestCase("true", "00000000-0000-0000-0000-000000000000", 0)]
+        [TestCase("false", "mockUser", 1)]
+        public async Task SuccessfulInviteWritesJsonWithUserId(string mockInvite, string expectedId, int notifications)
+        {
+            _config["SP_GROUP_ID"].Returns("testGroup");
+            var body = JsonSerializer.Serialize(new { email = "user@example.com", mockInvite, inviter = "datahub" });
+            var result = await _function.RunAsync(TestHelper.CreateHttpRequestData(body));
+
+            result.StatusCode.Should().Be(HttpStatusCode.OK);
+            var response = await ReadBody(result);
+            response["data"]["id"].ToString().Should().Be(expectedId);
+            response["data"]["email"].ToString().Should().Be("user@example.com");
+            response["message"].ToString().Should().Contain("testGroup");
+            await _gcNotifyService.Received(notifications).SendAccountCreatedNotification("user@example.com");
         }
 
         [Test]
-        public async Task RunAsync_ShouldReturnOk_WhenMockInviteIsTrue()
+        public async Task MissingInvitedUserIdStopsBeforeNotification()
         {
-            // Arrange
-            var request = new CreateUserRequest("user@example.com", "true", "datahub");
-            var requestBody = JsonSerializer.Serialize(request);
-            var httpRequestData = TestHelper.CreateHttpRequestData(requestBody);
+            _azureManagementService.GetAuthenticatedClient().Returns(TestHelper.MockGraphServiceClient(null));
+            var result = await _function.RunAsync(TestHelper.CreateHttpRequestData("{\"email\":\"user@example.com\"}"));
 
-            // Act
-            var result = await _function.RunAsync(httpRequestData);
-
-            // Assert
-            result.Should().BeOfType<OkObjectResult>();
-            var okResult = (OkObjectResult)result;
-            var response = JsonSerializer.Deserialize<JsonObject>(okResult.Value.ToString());
-            response["message"].ToString().Should().Contain("Successfully FAKE invited user@example.com");
+            result.StatusCode.Should().Be(HttpStatusCode.BadGateway);
+            (await ReadBody(result))["error"].ToString().Should().Contain("invited user ID");
+            await _gcNotifyService.DidNotReceive().SendAccountCreatedNotification(Arg.Any<string>());
         }
 
-        [Test]
-        public async Task RunAsync_ShouldReturnOk_WhenMockInviteIsFalse()
+        [TestCase(true, "Graph invitation")]
+        [TestCase(false, "account notification")]
+        public async Task DependencyFailureIdentifiesStageWithoutLeakingDetails(bool graphFailure, string stage)
         {
-            // Arrange
-            var request = new CreateUserRequest("mockuser@example.com", "false", "datahub");
-            var requestBody = JsonSerializer.Serialize(request);
-            var httpRequestData = TestHelper.CreateHttpRequestData(requestBody);
+            var failure = new InvalidOperationException("sensitive details");
+            if (graphFailure)
+            {
+                _azureManagementService.GetAuthenticatedClient().Returns(Task.FromException<Microsoft.Graph.GraphServiceClient>(failure));
+            }
+            else
+            {
+                _gcNotifyService.SendAccountCreatedNotification(Arg.Any<string>()).Returns(Task.FromException(failure));
+            }
 
-            // Act
-            var result = await _function.RunAsync(httpRequestData);
+            var result = await _function.RunAsync(TestHelper.CreateHttpRequestData("{\"email\":\"user@example.com\"}"));
 
-            // Assert
-            result.Should().BeOfType<OkObjectResult>();
-            var okResult = (OkObjectResult)result;
-            var response = JsonSerializer.Deserialize<JsonObject>(okResult.Value?.ToString());
-            response["message"].ToString().Should().Contain("Successfully invited mockuser@example.com and added to group");
+            result.StatusCode.Should().Be(HttpStatusCode.BadGateway);
+            (await ReadBody(result))["error"].ToString().Should().Be($"Failed during {stage}.");
+            await _gcNotifyService.Received(graphFailure ? 0 : 1).SendAccountCreatedNotification(Arg.Any<string>());
         }
 
-        [Test]
-        public async Task RunAsync_ShouldReturnBadRequest_WhenExceptionIsThrown()
+        private static async Task<JsonNode> ReadBody(HttpResponseData result)
         {
-            // Arrange
-            var request = new CreateUserRequest("user_with_wrong_email", "false", "datahub");
-            var requestBody = JsonSerializer.Serialize(request);
-            var httpRequestData = TestHelper.CreateHttpRequestData(requestBody);
-            
-
-            // Act
-            var result = await _function.RunAsync(httpRequestData);
-
-            // Assert
-            result.Should().BeOfType<BadRequestObjectResult>();
+            result.Body.Position = 0;
+            return await JsonNode.ParseAsync(result.Body);
         }
-
-        record CreateUserRequest(string email, string mockInvite, string inviter);
     }
 }
