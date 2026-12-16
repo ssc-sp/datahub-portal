@@ -1,0 +1,25 @@
+/* The read-only "Environment variables set by FSDH" table, styled close to the GCDS table above it. */
+.default-environment-variables {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+.default-environment-variables th,
+.default-environment-variables td {
+    padding: 0.75rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #d6d6d6;
+    overflow-wrap: anywhere;
+}
+
+.default-environment-variables thead th {
+    border-bottom: 2px solid #333;
+}
+
+.default-environment-variables tbody th {
+    font-weight: normal;
+    font-family: monospace;
+    width: 40%;
+}

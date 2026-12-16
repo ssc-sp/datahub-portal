@@ -37,6 +37,37 @@ else
     </GcdsButton>
   }
 
+    @if (_defaultVariables.Any())
+    {
+        <section id="default-environment-variables" aria-labelledby="default-environment-variables-heading" class="mt-6">
+            <GcdsHeading Id="default-environment-variables-heading" Tag="h3">
+                @Localizer["Environment variables set by FSDH"]
+            </GcdsHeading>
+            <GcdsText>
+                @Localizer["FSDH also gives your web application these environment variables. You can't change them here. Values from Azure Key Vault show only the secret name. Changes apply when the web application restarts."]
+            </GcdsText>
+            @* A plain table: the GCDS table always shows a row count, which adds nothing to this short fixed list. *@
+            <table id="default-environment-variables-table" class="default-environment-variables">
+                <caption class="sr-only">@Localizer["Environment variables set by FSDH"]</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Key"]</th>
+                        <th scope="col">@Localizer["Value"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var variable in _defaultVariables)
+                    {
+                        <tr>
+                            <th scope="row">@variable.Key</th>
+                            <td>@FormatDefaultValue(variable)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+
   <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceAdmin" ProjectAcronym="@projectAcronym"
                    ElevatedWorkspaceAccessEnabled="true">
     <Authorized>
@@ -96,11 +127,6 @@ else
                     </GcdsButton>
                 </MudTooltip>
             </div>
-            <GcdsText Size="GcdsTextSize.Small" role="status">
-                @Localizer[_databaseVariablesEnabled
-                    ? "The web application gets the database connection variables: PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD."
-                    : "The web application doesn't get the database connection variables."]
-            </GcdsText>
         </section>
       }
 
@@ -118,6 +144,8 @@ else
   [Parameter] public Project_Resources2 resource { get; set; } = null!;
   [Parameter] public string projectAcronym { get; set; } = string.Empty;
   [Parameter] public bool isEditable { get; set; }
+    // The web app's address through the portal, shown as FSDH_APP_PATH.
+    [Parameter] public string? webAppUrl { get; set; }
 
   public List<KeyValuePair> envVars = [];
   private bool _show = false;
@@ -189,6 +217,7 @@ else
                                u.Project.Project_Acronym_CD == projectAcronym);
       envVars = await GetEnvironmentVariables();
       _databaseVariablesEnabled = isEditable && await GetDatabaseVariablesEnabled();
+        _defaultVariables = await GetDefaultVariables();
       loading = false;
       StateHasChanged();
     }

@@ -518,6 +518,19 @@ namespace Datahub.Infrastructure.Services.WebApp
                 && WebAppDefaultEnvironmentVariables.GetPostgresConnection(workspace) is not null;
         }
 
+        /// <summary>
+        /// Returns the default environment variables the web app gets at its next start or restart, for display.
+        /// Uses the same rules as <see cref="SetAppSettings"/>, without calling Azure.
+        /// </summary>
+        public async Task<IReadOnlyList<WebAppDefaultEnvironmentVariable>> GetDefaultEnvironmentVariables(string workspaceAcronym, string? webAppUrl)
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync();
+            var workspace = await LoadWorkspace(context, workspaceAcronym);
+            return WebAppDefaultEnvironmentVariables.Describe(workspaceAcronym, webAppUrl,
+                WebAppDefaultEnvironmentVariables.IsDatabaseVariablesEnabled(ReadInputJson(GetAppServiceResource(workspace))),
+                WebAppDefaultEnvironmentVariables.GetPostgresConnection(workspace));
+        }
+
         private static async Task<Datahub_Project> LoadWorkspace(DatahubProjectDBContext context, string workspaceAcronym) =>
             await context.Projects
                 .Include(x => x.Resources)

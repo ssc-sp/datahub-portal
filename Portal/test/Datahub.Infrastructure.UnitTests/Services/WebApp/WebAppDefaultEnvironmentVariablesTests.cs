@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Datahub.Application.Services.WebApp;
 using Datahub.Core.Model.Projects;
 using Datahub.Infrastructure.Services.WebApp;
 using Datahub.Shared;
@@ -109,6 +110,43 @@ public class WebAppDefaultEnvironmentVariablesTests
 
         variables[Vars.PostgresPasswordKey].Should().BeNull();
         variables[Vars.PostgresUserKey].Should().NotBeNull();
+    }
+
+    [Test]
+    public void Describe_ListsTheVariablesInOrder_WithSecretNamesInsteadOfValues()
+    {
+        var variables = Vars.Describe(Acronym, AppUrl, true, Postgres);
+
+        variables.Should().Equal(
+            new WebAppDefaultEnvironmentVariable(Vars.WorkspaceKey, Acronym),
+            new WebAppDefaultEnvironmentVariable(Vars.AppPathKey, AppUrl),
+            new WebAppDefaultEnvironmentVariable(Vars.PostgresHostKey, Host),
+            new WebAppDefaultEnvironmentVariable(Vars.PostgresPortKey, "5432"),
+            new WebAppDefaultEnvironmentVariable(Vars.PostgresDatabaseKey, "fsdh"),
+            new WebAppDefaultEnvironmentVariable(Vars.PostgresUserKey, null, "datahub-psql-admin"),
+            new WebAppDefaultEnvironmentVariable(Vars.PostgresPasswordKey, null, "datahub-psql-password"));
+    }
+
+    [Test]
+    public void Describe_WhenNotSyncedOrWithoutADatabase_ListsOnlyTheWorkspaceVariables()
+    {
+        var expected = new[] { Vars.WorkspaceKey, Vars.AppPathKey };
+
+        Vars.Describe(Acronym, AppUrl, false, Postgres).Select(v => v.Key).Should().Equal(expected);
+        Vars.Describe(Acronym, AppUrl, true, null).Select(v => v.Key).Should().Equal(expected);
+    }
+
+    [Test]
+    public void Describe_KeepsTheUsersOwnKeys_WhichOnlyBuildLeavesOut()
+    {
+        Vars.Describe(Acronym, AppUrl, true, Postgres).Should().Contain(v => v.Key == Vars.PostgresHostKey);
+        Vars.Build(Acronym, AppUrl, KeyVault, true, Postgres, [Vars.PostgresHostKey]).Should().NotContainKey(Vars.PostgresHostKey);
+    }
+
+    [Test]
+    public void Describe_WithoutAnAppUrl_LeavesTheAppPathOut()
+    {
+        Vars.Describe(Acronym, null, false, null).Select(v => v.Key).Should().Equal(Vars.WorkspaceKey);
     }
 
     [Test]

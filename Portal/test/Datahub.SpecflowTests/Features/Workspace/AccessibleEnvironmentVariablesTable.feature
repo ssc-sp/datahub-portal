@@ -16,6 +16,12 @@ Environment variables should use the GC Design System table and preserve secure 
         And the environment variable values are masked
         And environment variable administration controls are not displayed
 
+    Scenario: Everyone sees the environment variables FSDH sets, read-only
+        Given environment variables set by FSDH are displayed for a guest
+        Then the environment variables set by FSDH are listed in a read-only table
+        And values from Key Vault show only the secret name
+        And a variable the user replaced with their own is marked
+
     Scenario: Invalid environment variables are rejected
         Given environment variables are displayed for an administrator
         When I try to add an invalid environment variable

@@ -192,7 +192,7 @@
     }
     @if (_resource is not null && _isConfigured)
     {
-        <EnvironmentVariablesTable resource="@_resource" projectAcronym="@WorkspaceAcronym" isEditable="true"
+        <EnvironmentVariablesTable resource="@_resource" projectAcronym="@WorkspaceAcronym" isEditable="true" webAppUrl="@WebAppUrl"
                                     @key="@_envVarTableVersion" @ref="@_envVarTable"/>
     }
     @if (_isConfigured)

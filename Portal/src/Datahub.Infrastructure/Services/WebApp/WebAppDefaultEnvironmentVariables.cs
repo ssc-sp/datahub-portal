@@ -1,3 +1,4 @@
+using Datahub.Application.Services.WebApp;
 using Datahub.Core.Model.Projects;
 using Datahub.Core.Utils;
 using Datahub.Shared;
@@ -78,28 +79,45 @@ namespace Datahub.Infrastructure.Services.WebApp
         public static Dictionary<string, string?> Build(string workspaceAcronym, string? webAppUrl, string keyVaultName,
             bool databaseVariablesEnabled, PostgresConnection? postgres, IEnumerable<string> userKeys)
         {
-            var variables = new Dictionary<string, string?>
+            // The database variables that aren't described are removed from the web app.
+            var variables = DatabaseKeys.ToDictionary(key => key, _ => (string?)null);
+            foreach (var variable in Describe(workspaceAcronym, webAppUrl, databaseVariablesEnabled, postgres))
             {
-                [WorkspaceKey] = workspaceAcronym
-            };
-
-            if (!string.IsNullOrWhiteSpace(webAppUrl))
-            {
-                variables[AppPathKey] = webAppUrl;
-            }
-
-            var database = databaseVariablesEnabled && postgres is not null
-                ? BuildDatabaseVariables(keyVaultName, postgres)
-                : null;
-            foreach (var key in DatabaseKeys)
-            {
-                // A secret name missing from the database resource leaves that variable out rather than pointing at nothing.
-                variables[key] = database?.GetValueOrDefault(key);
+                variables[variable.Key] = variable.KeyVaultSecretName is null
+                    ? variable.Value
+                    : BuildKeyVaultReference(keyVaultName, variable.KeyVaultSecretName);
             }
 
             foreach (var key in userKeys)
             {
                 variables.Remove(key);
+            }
+
+            return variables;
+        }
+
+        /// <summary>
+        /// Returns the default variables the web app gets, in display order, with Key Vault values given by secret name.
+        /// The user's own variables are not left out: <see cref="Build"/> does that when applying them.
+        /// </summary>
+        /// <param name="workspaceAcronym">The workspace acronym.</param>
+        /// <param name="webAppUrl">The web app's address through the portal; when null, <see cref="AppPathKey"/> is left out.</param>
+        /// <param name="databaseVariablesEnabled">Whether the user synced the database variables.</param>
+        /// <param name="postgres">The workspace database, or null when there is none.</param>
+        /// <returns>The variables the web app gets.</returns>
+        public static IReadOnlyList<WebAppDefaultEnvironmentVariable> Describe(string workspaceAcronym, string? webAppUrl,
+            bool databaseVariablesEnabled, PostgresConnection? postgres)
+        {
+            var variables = new List<WebAppDefaultEnvironmentVariable> { new(WorkspaceKey, workspaceAcronym) };
+
+            if (!string.IsNullOrWhiteSpace(webAppUrl))
+            {
+                variables.Add(new(AppPathKey, webAppUrl));
+            }
+
+            if (databaseVariablesEnabled && postgres is not null)
+            {
+                variables.AddRange(DescribeDatabaseVariables(postgres));
             }
 
             return variables;
@@ -141,30 +159,29 @@ namespace Datahub.Infrastructure.Services.WebApp
             && bool.TryParse(value, out var enabled)
             && enabled;
 
-        private static Dictionary<string, string> BuildDatabaseVariables(string keyVaultName, PostgresConnection postgres)
+        /// <summary>
+        /// Returns the database connection variables. A value or secret name missing from the database resource
+        /// leaves that variable out rather than pointing at nothing.
+        /// </summary>
+        private static IEnumerable<WebAppDefaultEnvironmentVariable> DescribeDatabaseVariables(PostgresConnection postgres)
         {
-            var variables = new Dictionary<string, string>
-            {
-                [PostgresHostKey] = postgres.Host,
-                [PostgresPortKey] = PostgresPort
-            };
+            yield return new(PostgresHostKey, postgres.Host);
+            yield return new(PostgresPortKey, PostgresPort);
 
             if (!string.IsNullOrWhiteSpace(postgres.DatabaseName))
             {
-                variables[PostgresDatabaseKey] = postgres.DatabaseName;
+                yield return new(PostgresDatabaseKey, postgres.DatabaseName);
             }
 
             if (!string.IsNullOrWhiteSpace(postgres.UsernameSecretName))
             {
-                variables[PostgresUserKey] = BuildKeyVaultReference(keyVaultName, postgres.UsernameSecretName);
+                yield return new(PostgresUserKey, null, postgres.UsernameSecretName);
             }
 
             if (!string.IsNullOrWhiteSpace(postgres.PasswordSecretName))
             {
-                variables[PostgresPasswordKey] = BuildKeyVaultReference(keyVaultName, postgres.PasswordSecretName);
+                yield return new(PostgresPasswordKey, null, postgres.PasswordSecretName);
             }
-
-            return variables;
         }
     }
 

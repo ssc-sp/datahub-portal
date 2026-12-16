@@ -35,6 +35,13 @@ namespace Datahub.Application.Services.WebApp
 
         /// <summary>Returns whether the web app gets the database connection variables.</summary>
         public Task<bool> IsDatabaseEnvironmentVariablesEnabled(string workspaceAcronym);
+
+        /// <summary>
+        /// Returns the default environment variables the web app gets at its next start or restart, for display.
+        /// Values from Key Vault are given by secret name only. The user's own variables are not left out.
+        /// </summary>
+        /// <param name="webAppUrl">The web app's address through the portal, shown as FSDH_APP_PATH.</param>
+        public Task<IReadOnlyList<WebAppDefaultEnvironmentVariable>> GetDefaultEnvironmentVariables(string workspaceAcronym, string? webAppUrl);
         public Task<Project_Resources2> GetResource(DatahubProjectDBContext dbContext, string workspaceAcronym);
         public Task<Project_Resources2> GetResource(string workspaceAcronym);
         
