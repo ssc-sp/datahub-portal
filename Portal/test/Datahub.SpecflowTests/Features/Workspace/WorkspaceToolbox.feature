@@ -337,6 +337,19 @@ the correct information in the page.
       | existing-tool   | configurable | existing-configuration | new-configuration | configuration-parameter | db-name     | suffix    | form-id                     | example-form-input  |
       | azure-postgres  | true         | B_Standard_B1ms        | B_Standard_B2s    | PSQL_SKU                | postgres_sku| 001       | postgres-configuration-form | postgres-sku-select |
 
+    Scenario: Adding a tool keeps the saved settings of the workspace's existing web app
+        Given the workspace has the azure-app-service tool
+        And the azure-app-service has saved web app settings
+        And the workspace version is v5.0.6
+        And the user is on the workspace toolbox page
+        When the user clicks the Add button for azure-postgres, if it is true
+        And the user clicks the Next button
+        And the user clicks the Next button again, if it is true
+        And the user clicks the Complete button
+        And the user waits for  2 sec
+        Then the user should see the completed submission steps
+        And the azure-app-service should still have its saved web app settings
+
     Scenario: Users see the correct submission process information in the UI, the appropriate changes are applied to the database and the request is correctly sent to the RP
         Given the workspace does not have <catalog-tool>
         And the workspace version is <version>
