@@ -3,6 +3,27 @@
 <!-- markdownlint-disable MD024 -->
 # Changelog
 
+## [10.7.0](https://github.com/ssc-sp/datahub-portal/compare/v10.6.0...v10.7.0) (2026-12-17)
+
+
+### Features
+
+* Adding a script to automatically generate FSDH ER diagrams ([#2256](https://github.com/ssc-sp/datahub-portal/issues/2256)) ([b5bffd3](https://github.com/ssc-sp/datahub-portal/commit/b5bffd3ffd30dcaa0be37c5f36b2efeec9637295))
+* Generate launch settings with Key Vault secrets ([#2258](https://github.com/ssc-sp/datahub-portal/issues/2258)) ([be919d9](https://github.com/ssc-sp/datahub-portal/commit/be919d96d1f4825517271130d5d314abf7845204))
+
+
+### Bug Fixes
+
+* adding a tool from the Toolbox keeps the web app's settings ([#2266](https://github.com/ssc-sp/datahub-portal/issues/2266)) ([ead7e6b](https://github.com/ssc-sp/datahub-portal/commit/ead7e6be47f62dab5cf97a191a7285e4e4bb5f90))
+* bcl version and available roles ([#2259](https://github.com/ssc-sp/datahub-portal/issues/2259)) ([6695c6c](https://github.com/ssc-sp/datahub-portal/commit/6695c6cd229cb2a0fdddf29d5689291b84c714c7))
+* **deps:** update .net core & extensions ([#2252](https://github.com/ssc-sp/datahub-portal/issues/2252)) ([d8fa5fd](https://github.com/ssc-sp/datahub-portal/commit/d8fa5fd97ccac1f0c47e3088dbecbcc85c1bc51a))
+* Resolve portal build failures after StyleCop upgrade ([#2257](https://github.com/ssc-sp/datahub-portal/issues/2257)) ([1a5c190](https://github.com/ssc-sp/datahub-portal/commit/1a5c190add641a37ccad8387b647f6556600e214))
+
+
+### Reverts
+
+* Reverting GC email validation to validate .gc.ca email address only ([#2255](https://github.com/ssc-sp/datahub-portal/issues/2255)) ([ffe3255](https://github.com/ssc-sp/datahub-portal/commit/ffe32557500c6f584f2ca3b2ff771c29e7317e54))
+
 ## [10.6.0](https://github.com/ssc-sp/datahub-portal/compare/v10.5.1...v10.6.0) (2026-12-11)
 
 
