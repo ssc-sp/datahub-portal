@@ -21,6 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.Services.Common;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Datahub.Infrastructure.Services.WebApp
 {
@@ -44,14 +45,14 @@ namespace Datahub.Infrastructure.Services.WebApp
             _armClient = new ArmClient(infraTokenCredentialService.GetTokenCredential());
         }
 
-        public async Task<bool> Start(string webAppId, string workspaceAcronym)
+        public async Task<bool> Start(string webAppId, string workspaceAcronym, string? webAppUrl = null)
         {
             if (!string.IsNullOrEmpty(workspaceAcronym))
             {
                 // best-effort; swallow exceptions so UI doesn't crash
                 try
                 {
-                    await SetAppSettings(workspaceAcronym, webAppId);
+                    await SetAppSettings(workspaceAcronym, webAppId, webAppUrl);
                 }
                 catch (Exception ex)
                 {
@@ -124,13 +125,13 @@ namespace Datahub.Infrastructure.Services.WebApp
             }
         }
 
-        public async Task<bool> Restart(string webAppId, string workspaceAcronym)
+        public async Task<bool> Restart(string webAppId, string workspaceAcronym, string? webAppUrl = null)
         {
             if (!string.IsNullOrEmpty(workspaceAcronym))
             {
                 try
                 {
-                    await SetAppSettings(workspaceAcronym, webAppId);
+                    await SetAppSettings(workspaceAcronym, webAppId, webAppUrl);
                 }
                 catch (Exception ex)
                 {
@@ -210,7 +211,11 @@ namespace Datahub.Infrastructure.Services.WebApp
             config.HostName = json["app_service_hostname"];
         }
 
-        public async Task SetAppSettings(string workspaceAcronym, string webAppId)
+        /// <summary>
+        /// Applies the workspace environment variables to the web app: the user's own, as Key Vault references,
+        /// and the defaults from <see cref="WebAppDefaultEnvironmentVariables"/>, which never replace the user's.
+        /// </summary>
+        public async Task SetAppSettings(string workspaceAcronym, string webAppId, string? webAppUrl = null)
         {
             try
             {
@@ -223,7 +228,8 @@ namespace Datahub.Infrastructure.Services.WebApp
 
                 using var ctx = await _dbContextFactory.CreateDbContextAsync();
 
-                var projectResource = await GetResource(ctx, workspaceAcronym);
+                var workspace = await LoadWorkspace(ctx, workspaceAcronym);
+                var projectResource = GetAppServiceResource(workspace);
                 var envVarKeys = TerraformVariableExtraction.ExtractEnvironmentVariableKeys(projectResource);
                 var appSettings = await GetAzureAppSettings(webAppId);
                 var keyVaultName = _keyVaultUserService.GetVaultName(workspaceAcronym,
@@ -233,6 +239,11 @@ namespace Datahub.Infrastructure.Services.WebApp
                 {
                     appSettings.Properties[key] = BuildEnvironmentVariableReference(keyVaultName, key);
                 }
+
+                var defaults = WebAppDefaultEnvironmentVariables.Build(workspaceAcronym, webAppUrl, keyVaultName,
+                    WebAppDefaultEnvironmentVariables.IsDatabaseVariablesEnabled(ReadInputJson(projectResource)),
+                    WebAppDefaultEnvironmentVariables.GetPostgresConnection(workspace), envVarKeys);
+                WebAppDefaultEnvironmentVariables.Apply(appSettings.Properties, defaults);
 
                 await webAppResource.UpdateApplicationSettingsAsync(appSettings);
             }
@@ -394,7 +405,7 @@ namespace Datahub.Infrastructure.Services.WebApp
         /// Deploys the configured image to the web app as a single container: sets the image, the registry and the
         /// port, applies the workspace's environment variables and restarts the web app.
         /// </summary>
-        public async Task Configure(string workspaceAcronym, AppServiceConfiguration configuration)
+        public async Task Configure(string workspaceAcronym, AppServiceConfiguration configuration, string? webAppUrl = null)
         {
             if (!WebAppContainer.IsValidImage(configuration.ContainerImage))
             {
@@ -439,7 +450,7 @@ namespace Datahub.Infrastructure.Services.WebApp
             _logger.LogInformation("Web app {WebAppId} of workspace {WorkspaceAcronym} set to run {Image} on port {Port}",
                 configuration.Id, workspaceAcronym, image, configuration.ContainerPort);
 
-            if (!await Restart(configuration.Id, workspaceAcronym))
+            if (!await Restart(configuration.Id, workspaceAcronym, webAppUrl))
             {
                 throw new InvalidOperationException($"The web app for workspace {workspaceAcronym} was configured but did not restart.");
             }
@@ -470,22 +481,78 @@ namespace Datahub.Infrastructure.Services.WebApp
         internal static string BuildEnvironmentVariableReference(string keyVaultName, string environmentVariableKey) =>
             $"@Microsoft.KeyVault(VaultName={keyVaultName};SecretName={TerraformVariableExtraction.ToEnvironmentVariableSecretName(environmentVariableKey)})";
 
-        public async Task<Project_Resources2> GetResource(DatahubProjectDBContext context, string workspaceAcronym)
+        public async Task<Project_Resources2> GetResource(DatahubProjectDBContext context, string workspaceAcronym) =>
+            GetAppServiceResource(await LoadWorkspace(context, workspaceAcronym));
+
+        /// <summary>
+        /// Records whether the web app gets the database connection variables: on when the workspace has a
+        /// PostgreSQL database, off when it doesn't. They are added, updated or removed at the next start or restart.
+        /// </summary>
+        /// <returns>True when the workspace has a database, so the variables will be set.</returns>
+        public async Task<bool> SyncDatabaseEnvironmentVariables(string workspaceAcronym)
         {
-            var workspace = await context.Projects
+            await using var context = await _dbContextFactory.CreateDbContextAsync();
+            var workspace = await LoadWorkspace(context, workspaceAcronym);
+            var projectResource = GetAppServiceResource(workspace);
+            var hasDatabase = WebAppDefaultEnvironmentVariables.GetPostgresConnection(workspace) is not null;
+
+            // Only this key changes; the rest of the input JSON is kept as it is.
+            var inputJson = string.IsNullOrWhiteSpace(projectResource.InputJsonContent)
+                ? new JsonObject()
+                : JsonNode.Parse(projectResource.InputJsonContent) as JsonObject ?? new JsonObject();
+            inputJson[WebAppDefaultEnvironmentVariables.DatabaseVariablesEnabledKey] = hasDatabase ? "true" : "false";
+            projectResource.InputJsonContent = inputJson.ToJsonString();
+            await context.SaveChangesAsync();
+
+            _logger.LogInformation("Database environment variables for the web app of workspace {WorkspaceAcronym} turned {State}",
+                workspaceAcronym, hasDatabase ? "on" : "off");
+            return hasDatabase;
+        }
+
+        /// <summary>Returns whether the web app gets the database connection variables.</summary>
+        public async Task<bool> IsDatabaseEnvironmentVariablesEnabled(string workspaceAcronym)
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync();
+            var workspace = await LoadWorkspace(context, workspaceAcronym);
+            return WebAppDefaultEnvironmentVariables.IsDatabaseVariablesEnabled(ReadInputJson(GetAppServiceResource(workspace)))
+                && WebAppDefaultEnvironmentVariables.GetPostgresConnection(workspace) is not null;
+        }
+
+        /// <summary>
+        /// Returns the default environment variables the web app gets at its next start or restart, for display.
+        /// Uses the same rules as <see cref="SetAppSettings"/>, without calling Azure.
+        /// </summary>
+        public async Task<IReadOnlyList<WebAppDefaultEnvironmentVariable>> GetDefaultEnvironmentVariables(string workspaceAcronym, string? webAppUrl)
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync();
+            var workspace = await LoadWorkspace(context, workspaceAcronym);
+            return WebAppDefaultEnvironmentVariables.Describe(workspaceAcronym, webAppUrl,
+                WebAppDefaultEnvironmentVariables.IsDatabaseVariablesEnabled(ReadInputJson(GetAppServiceResource(workspace))),
+                WebAppDefaultEnvironmentVariables.GetPostgresConnection(workspace));
+        }
+
+        private static async Task<Datahub_Project> LoadWorkspace(DatahubProjectDBContext context, string workspaceAcronym) =>
+            await context.Projects
                 .Include(x => x.Resources)
-                .FirstOrDefaultAsync(x => x.Project_Acronym_CD == workspaceAcronym);
+                .FirstOrDefaultAsync(x => x.Project_Acronym_CD == workspaceAcronym)
+            ?? throw new Exception($"Workspace with acronym {workspaceAcronym} not found");
 
-            if (workspace == null)
-                throw new Exception($"Workspace with acronym {workspaceAcronym} not found");
+        private static Project_Resources2 GetAppServiceResource(Datahub_Project workspace) =>
+            workspace.Resources?.FirstOrDefault(x => TerraformTemplate.AzureAppServiceServiceTypes.Contains(x.ResourceType))
+            ?? throw new Exception($"Azure App Service resource not found for workspace {workspace.Project_Acronym_CD}");
 
-            var projectResource = workspace.Resources
-                .FirstOrDefault(x => TerraformTemplate.AzureAppServiceServiceTypes.Contains(x.ResourceType));
+        /// <summary>Reads the resource input JSON as strings; values that aren't strings are kept as their JSON text.</summary>
+        internal static Dictionary<string, string> ReadInputJson(Project_Resources2 resource)
+        {
+            if (string.IsNullOrWhiteSpace(resource.InputJsonContent))
+            {
+                return new Dictionary<string, string>();
+            }
 
-            if (projectResource == null)
-                throw new Exception($"Azure App Service resource not found for workspace {workspaceAcronym}");
-
-            return projectResource;
+            var json = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(resource.InputJsonContent) ?? [];
+            return json.ToDictionary(
+                pair => pair.Key,
+                pair => pair.Value.ValueKind == JsonValueKind.String ? pair.Value.GetString()! : pair.Value.GetRawText());
         }
 
         public async Task<Project_Resources2> GetResource(string workspaceAcronym)
