@@ -44,7 +44,7 @@ else
                 @Localizer["Environment variables set by FSDH"]
             </GcdsHeading>
             <GcdsText>
-                @Localizer["FSDH also gives your web application these environment variables. You can't change them here. Values from Azure Key Vault show only the secret name. Changes apply when the web application restarts."]
+                @Localizer["WebApp.EnvironmentVariables.SetByFsdhDescription"]
             </GcdsText>
             @* A plain table: the GCDS table always shows a row count, which adds nothing to this short fixed list. *@
             <table id="default-environment-variables-table" class="default-environment-variables">
@@ -120,7 +120,7 @@ else
                     OnClick="StartAddingEnvironmentVariable">
                     @Localizer["Add environment variable"]
                 </GcdsButton>
-                <MudTooltip Text="@Localizer[SyncDatabaseVariablesTooltip]" ShowOnFocus="true" Placement="Placement.Top">
+                <MudTooltip Text="@Localizer["WebApp.EnvironmentVariables.SyncDatabaseVariablesTooltip"]" ShowOnFocus="true" Placement="Placement.Top">
                     <GcdsButton Id="sync-database-variables-button" Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary"
                         Disabled="@(_isSaving || _isSyncingDatabase)" OnClick="SyncDatabaseVariablesAsync">
                         @Localizer[_isSyncingDatabase ? "Syncing..." : "Sync database variables"]

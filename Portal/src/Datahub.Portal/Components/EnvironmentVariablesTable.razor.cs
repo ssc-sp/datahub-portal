@@ -217,9 +217,6 @@ namespace Datahub.Portal.Components
         private bool _isSyncingDatabase;
         private bool _databaseVariablesEnabled;
 
-        private const string SyncDatabaseVariablesTooltip =
-            "Checks whether this workspace has a PostgreSQL database. If it does, adds or updates the database connection variables (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD). If it doesn't, removes them. Restart the web app to apply the changes.";
-
         private IReadOnlyList<WebAppDefaultEnvironmentVariable> _defaultVariables = [];
 
         private async Task<IReadOnlyList<WebAppDefaultEnvironmentVariable>> GetDefaultVariables()
