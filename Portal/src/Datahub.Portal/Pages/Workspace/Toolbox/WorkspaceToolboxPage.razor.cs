@@ -457,11 +457,21 @@ namespace Datahub.Portal.Pages.Workspace.Toolbox
                 .FirstAsync(p => p.Project_Acronym_CD == WorkspaceAcronym);
 
             var requestTime = DateTime.UtcNow;
+            // Only the tools added or configured in this request get new settings. The built definition holds every
+            // tool of the workspace, and rewriting the others would replace their saved settings (bug 5319).
+            var addedOrUpdatedTools = AllAddTransactions.Concat(AllUpdateTransactions)
+                .Select(tr => tr.Tool)
+                .ToHashSet();
             foreach (var template in _builtWorkspaceDefinition.Templates)
             {
                 Log($"Scaffolding local changes for {template.Name}");
                 // Create project resource records for each template
                 await RequestManagementService.ScaffoldLocalChanges(workspace, _viewedPortalUser, template, _context);
+
+                if (!addedOrUpdatedTools.Contains(template.Name))
+                {
+                    continue;
+                }
 
                 // Apply tool specific changes
                 var resource = workspace.Resources.First(r => r.ResourceType == TerraformTemplate.GetTerraformServiceType(template.Name));
