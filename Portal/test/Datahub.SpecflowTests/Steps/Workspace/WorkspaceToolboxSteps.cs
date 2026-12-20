@@ -17,6 +17,7 @@ using Datahub.Shared;
 using Datahub.Shared.Configuration;
 using Datahub.Shared.Entities;
 using Datahub.Shared.Entities.WorkspaceToolConfiguration;
+using Datahub.Core.Utils;
 using Datahub.SpecflowTests.Utils;
 using FluentAssertions;
 using GcdsWrapper.Blazor;
@@ -807,6 +808,35 @@ public class WorkspaceToolboxSteps(
         var jsonObject = JsonSerializer.Deserialize<JsonObject>(jsonConfig);
         resource.InputJsonContent = jsonObject!.ToJsonString();
         dbContext.SaveChanges();
+    }
+
+    [Given("the (.*) has saved web app settings")]
+    public void GivenTheHasSavedWebAppSettings(string tool)
+    {
+        var savedSettings = new JsonObject
+        {
+            [TerraformVariableExtraction.AppServiceContainerImageKey] = "ghcr.io/example/app:latest",
+            [TerraformVariableExtraction.AppServiceContainerPortKey] = "8080",
+            [TerraformVariableExtraction.EnvironmentVariableKeysKey] = "[\"MY_SETTING\"]"
+        }.ToJsonString();
+
+        var dbContext = dbContextFactory.CreateDbContext();
+        var project = dbContext.Projects.First(p => p.Project_Acronym_CD == Testing.WorkspaceAcronym);
+        var resource = dbContext.Project_Resources2.First(p =>
+            p.ProjectId == project.Project_ID && p.ResourceType == TerraformTemplate.GetTerraformServiceType(tool));
+        resource.InputJsonContent = savedSettings;
+        dbContext.SaveChanges();
+        scenarioContext["savedWebAppSettings"] = savedSettings;
+    }
+
+    [Then("the (.*) should still have its saved web app settings")]
+    public void ThenTheShouldStillHaveItsSavedWebAppSettings(string tool)
+    {
+        using var dbContext = dbContextFactory.CreateDbContext();
+        var project = dbContext.Projects.First(p => p.Project_Acronym_CD == Testing.WorkspaceAcronym);
+        var resource = dbContext.Project_Resources2.First(p =>
+            p.ProjectId == project.Project_ID && p.ResourceType == TerraformTemplate.GetTerraformServiceType(tool));
+        resource.InputJsonContent.Should().Be(scenarioContext["savedWebAppSettings"] as string);
     }
 
     [Then(@"the underlying Add transaction should have the correct (.*) if the tool is (.*)")]
