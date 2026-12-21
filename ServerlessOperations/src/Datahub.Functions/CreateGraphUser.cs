@@ -1,5 +1,5 @@
+using System.Net;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Datahub.Application.Services.Notification;
 using Datahub.Application.Services.UserManagement;
 using MassTransit;
@@ -23,44 +23,85 @@ public class CreateGraphUser(
     private readonly ILogger _logger = loggerFactory.CreateLogger<CreateGraphUser>();
 
     [Function("CreateGraphUser")]
-    public async Task<IActionResult> RunAsync(
+    public async Task<HttpResponseData> RunAsync(
         [HttpTrigger(AuthorizationLevel.Function, "get", "post", Route = null)]
         HttpRequestData req)
     {
-        _logger.LogInformation("C# HTTP trigger function processed a request");
-
-        var requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-        var data = JsonSerializer.Deserialize<CreateUserRequest>(requestBody);
-
-        var userEmail = data?.email;
-        if (string.IsNullOrEmpty(userEmail) || !userEmail!.Contains('@'))
-        {
-            return new BadRequestObjectResult("Please pass a valid email address in the request body");
-        }
-
-        var inviter = data?.inviter ?? "datahub";
-
+        CreateUserRequest? data;
         try
         {
-            bool isMockInvite = data?.mockInvite == "true";
-            if (isMockInvite)
+            data = await JsonSerializer.DeserializeAsync<CreateUserRequest>(req.Body);
+        }
+        catch (JsonException)
+        {
+            _logger.LogWarning("CreateGraphUser received an empty or malformed request body");
+            return await Respond(req, HttpStatusCode.BadRequest, new { error = "Expected a JSON invitation request." });
+        }
+
+        var userEmail = data?.email;
+        if (string.IsNullOrWhiteSpace(userEmail) || !userEmail.Contains('@'))
+        {
+            return await Respond(req, HttpStatusCode.BadRequest, new { error = "Please pass a valid email address in the request body" });
+        }
+
+        var stage = "Graph invitation";
+        try
+        {
+            if (data!.mockInvite == "true")
             {
-                return MockInviteUser(userEmail, _logger);
+                return await Respond(req, HttpStatusCode.OK, new
+                {
+                    message = $"Successfully FAKE invited {userEmail} and added to group {configuration.ServicePrincipalGroupID}",
+                    data = new { email = userEmail, id = Empty.ToString() }
+                });
             }
 
-            return await InviteUser(_logger, userEmail, inviter);
+            var graphClient = await graphService.GetAuthenticatedClient();
+            var result = await SendInvitation(userEmail, graphClient);
+            var id = result?.InvitedUser?.Id;
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                _logger.LogError("Graph returned an invitation without an invited user ID");
+                return await Respond(req, HttpStatusCode.BadGateway, new { error = "Graph did not return an invited user ID." });
+            }
+
+            var message = $"Successfully invited {userEmail}";
+            var groupId = configuration.ServicePrincipalGroupID;
+            if (!string.IsNullOrWhiteSpace(groupId))
+            {
+                stage = "group membership";
+                await AddToGroup(id, groupId, graphClient, _logger);
+                message += $" and added to group {groupId}";
+            }
+
+            stage = "account notification";
+            await notifyService.SendAccountCreatedNotification(userEmail);
+
+            return await Respond(req, HttpStatusCode.OK, new
+            {
+                message,
+                data = new { email = userEmail, id }
+            });
         }
         catch (Exception e)
         {
-            _logger.LogError(e, $"Error creating user: {e.Message},\n Trace: {e.StackTrace}");
+            _logger.LogError(e, "CreateGraphUser failed during {Stage}", stage);
             if (e.Message.Contains("blocked from signing in"))
             {
                 await SendFailureEmail(e.Message);
                 throw;
             }
 
-            return new BadRequestResult();
+            return await Respond(req, HttpStatusCode.BadGateway, new { error = $"Failed during {stage}." });
         }
+    }
+
+    private static async Task<HttpResponseData> Respond(HttpRequestData request, HttpStatusCode status, object body)
+    {
+        var response = request.CreateResponse(status);
+        await response.WriteAsJsonAsync(body);
+        response.StatusCode = status;
+        return response;
     }
 
     [Function("AddUserToGroup")]
@@ -91,71 +132,6 @@ public class CreateGraphUser(
             _logger.LogError(e, $"Error adding user to group: {e.Message},\n Trace: {e.StackTrace}");
             return new BadRequestResult();
         }
-    }
-
-    private IActionResult MockInviteUser(string userEmail, ILogger log)
-    {
-        log.LogInformation("*** Mocking the AD Graph invitation ***");
-
-        log.LogInformation("Creating graph service client");
-
-        // sanity check the service principal credentials
-        var graphClient = graphService.GetAuthenticatedClient();
-
-        var groupId = configuration.ServicePrincipalGroupID;
-
-        var response = new JsonObject
-        {
-            ["message"] = $"Successfully FAKE invited {userEmail} and added to group {groupId}",
-            ["data"] = new JsonObject
-            {
-                ["email"] = userEmail,
-                ["id"] = "00000000-0000-0000-0000-000000000000"
-            }
-        };
-
-        return new OkObjectResult(response.ToString());
-    }
-
-    private async Task<IActionResult> InviteUser(ILogger log, string userEmail, string inviter)
-    {
-        log.LogInformation("Creating graph service client");
-        var graphClient = await graphService.GetAuthenticatedClient();
-
-        log.LogInformation("Sending invitation to {UserEmail}", userEmail);
-
-        var result = await SendInvitation(userEmail, graphClient);
-        var groupId = configuration.ServicePrincipalGroupID;
-        var message = $"Successfully invited {userEmail} and added to group {groupId}";
-
-        if (groupId != null)
-        {
-            log.LogInformation("Adding invited user {UserID} to group {GroupID}", result.InvitedUser.Id, groupId);
-            await AddToGroup(result.InvitedUser.Id, groupId!, graphClient, log);
-
-            log.LogInformation("Success, {UserEmail} ({UserID}) is in group {GroupID}", userEmail,
-                result.InvitedUser.Id, groupId);
-        }
-        else
-        {
-            log.LogInformation("No group found for invited user {UserID}", result.InvitedUser.Id);
-            message = $"Successfully invited {userEmail}";
-        }
-
-        // send invite email
-        await notifyService.SendAccountCreatedNotification(userEmail);
-
-        var response = new JsonObject
-        {
-            ["message"] = $"{message}",
-            ["data"] = new JsonObject
-            {
-                ["email"] = userEmail,
-                ["id"] = result.InvitedUser.Id
-            }
-        };
-
-        return new OkObjectResult(response);
     }
 
     private async Task AddToGroup(string userId, string groupId, GraphServiceClient graphClient, ILogger log)
