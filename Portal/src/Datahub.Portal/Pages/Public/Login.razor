@@ -1,5 +1,6 @@
 @page "/login-entra"
 @page "/connexion-entra"
+@using GcdsWrapper.Blazor
 @using Microsoft.Identity.Web
 @layout BarebonesPublicLayout
 @inject NavigationManager _navigationManager
@@ -21,49 +22,74 @@
             </MudGrid>
             <DHMainContentTitle Title="@Localizer["MainTitle"]" />
         </MudStack>
-        <MudText Typo="Typo.body1" Class="mt-4">
+
+        <GcdsText Size="small" class="mt-4">
             @Localizer["If it is your first time signing in, please follow the "]
-            <MudLink Href="@Localizer[PageRoutes.ResourceSite_Preregistration]" Typo="Typo.body1">@Localizer["Account Setup"]</MudLink>
+            <GcdsLink Size="small"
+                      Href="@Localizer[PageRoutes.ResourceSite_Preregistration]">
+                @Localizer["Account Setup"]
+            </GcdsLink>
             @Localizer[" instructions."]
-        </MudText>
+        </GcdsText>
+
         <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
             <MudStack AlignItems="AlignItems.Start" Class="mt-4" Style="width: 100%">
-                <MudText Typo="Typo.body1" Class="text-center">
+                <GcdsText Size="small"
+                          class="text-center">
                     <strong>
                         @Localizer["Please log in to continue"]:
                     </strong>
-                </MudText>
+                </GcdsText>
                 <div class="form-group" style="width: 100%">
-                    <MudTextField Class="form-control" InputId="Email"
-                                  @bind-Value="loginModel.Email" Label="@Localizer["Email"]" Required="true"
-                                  RequiredError="@Localizer["Email is required"]" FullWidth="true" Variant="Variant.Outlined" />
+                    @if (!String.IsNullOrWhiteSpace(loginModel.Email) && !IsGcEmail(loginModel.Email))
+                    {
+                        <GcdsErrorMessage>
+                            @Localizer["Please sign in using a valid Government of Canada email address."]
+                        </GcdsErrorMessage>   
+                    }
+                    <GcdsInput Id="entra-login"
+                               Name="entra-login"
+                               Label="@Localizer["Email address"]"
+                               HideLabel="true"
+                               InputMode="GcdsInputMode.Email"
+                               class="form-control"
+                               @bind-Value="loginModel.Email"/>
                 </div>
                 <div class="form-group">
-                    <MudCheckBox T="bool"
-                                 @bind-Value="loginModel.Agreement"
-                                 Required
-                                 RequiredError=@Localizer["Agreement with the terms and conditions is required"]>
-                        <MudText Typo="Typo.body1">
+                    <MudStack Row>
+                        <GcdsCheckboxes Name="terms-conditions-agreement"
+                                        Legend="@Localizer["I agree"]"
+                                        HideLegend="true"
+                                        HideLabel="true"
+                                        Value="TermsConditionsValue"
+                                        Options="TermsConditionsOptions"
+                                        ValueChanged="HandleTermsConditionsAgreement"
+                                        ValueExpression="() => TermsConditionsValue" />
+
+                        <GcdsText Size="small">
                             @Localizer["I agree to the "]
-                            <MudLink Href="@Localizer[PageRoutes.TermsAndConditions]" Typo="Typo.body1" Target="_blank">
+                            <GcdsLink Href="@Localizer[PageRoutes.TermsAndConditions]"
+                                        Target="_blank"
+                                        Size="small">
                                 @Localizer["Terms and conditions"]
-                            </MudLink>
+                            </GcdsLink>
                             @Localizer[" of use for FSDH"]
-                            <TermsAndConditionsDate/>
-                        </MudText>
-                    </MudCheckBox>
-                </div>                
-                <MudButton Class="px-16 my-2" ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
-                            Disabled="@(_loggingIn || String.IsNullOrWhiteSpace(loginModel.Email) || !loginModel.Agreement)">
-                    <MudText>
-                        @(_loggingIn ? Localizer["Logging in..."] : Localizer["Login"])
-                    </MudText>
-                </MudButton>
-                <MudText Typo="Typo.body1">
-                    <MudLink Href="@Localizer[PageRoutes.Login]" Typo="Typo.body1">
+                            <TermsAndConditionsDate />
+                        </GcdsText>
+                    </MudStack>
+                </div>
+
+                <GcdsButton Type="GcdsButtonType.Submit"
+                            Role="GcdsButtonRole.Primary"
+                            Disabled="@(_loggingIn || String.IsNullOrWhiteSpace(loginModel.Email) || !loginModel.Agreement || !IsGcEmail(loginModel.Email))">
+                    @(_loggingIn ? Localizer["Logging in..."] : Localizer["Login"])
+                </GcdsButton>
+                <GcdsText Size="small">
+                    <GcdsLink Href="@Localizer[PageRoutes.Login]"
+                              Size="small">
                         @Localizer["Return to previous page"]
-                    </MudLink>
-                </MudText>
+                    </GcdsLink>
+                </GcdsText>
             </MudStack>
         </EditForm>
         <DHFooter />
@@ -75,6 +101,11 @@
 
     internal readonly LoginModel loginModel = new LoginModel();
     private bool _loggingIn;
+
+    private IReadOnlyCollection<GcdsCheckboxOption> TermsConditionsOptions =>
+        [new("terms-conditions-options", Localizer["I agree"], "agree")];
+
+    private string[] TermsConditionsValue = [];
 
     internal async void HandleLogin()
     {
@@ -143,9 +174,31 @@
         }
     }
 
+    private bool IsGcEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email) || email.Length < 6)
+        {
+            return false;
+        }
+        else
+        {
+            return email.Substring(email.Length - 6).Contains(".gc.ca");
+        }
+    }
+
+    private async Task HandleTermsConditionsAgreement(string[]? values)
+    {
+        if (values != null)
+        {
+            loginModel.Agreement = values.Contains("agree");
+        }
+        Console.WriteLine(loginModel.Agreement);
+    }
+
     public class LoginModel
     {
         public string Email { get; set; } = string.Empty;
         public bool Agreement { get; set; } = false;
     }
+
 }
