@@ -30,39 +30,20 @@
             </GcdsText>
             <GcdsButton Type="GcdsButtonType.Link"
                         Role="GcdsButtonRole.Primary"
-                        Size="GcdsButtonSize.Small"
-                        style="width:50%;"
+                        Size="GcdsButtonSize.Regular"
                         Href="@Localizer[PageRoutes.LoginEntra]">
-                <span>
                     @Localizer["Government of Canada employee"]
-                </span>
             </GcdsButton>
 
-@*             <DHButton Class="px-16 my-2" Variant="Variant.Filled" Color="Color.Primary" Style="width:50%;" Href="@Localizer[PageRoutes.LoginEntra]">
-                <span>
-                    @Localizer["Government of Canada employee"]
-                    <span class="sr-only"></span>
-                </span>
-            </DHButton> *@
            @*  @if (_gccfEnabled)
             { *@
-
             <GcdsButton Type="GcdsButtonType.Link"
                         Role="GcdsButtonRole.Primary"
-                        Size="GcdsButtonSize.Small"
-                        style="width:50%;"
+                        Size="GcdsButtonSize.Regular"
                         Href="@GetLoginURL()">
-                <span>
                     @Localizer["External user"]
-                </span>
             </GcdsButton>
 
-@* 				<DHButton Class="px-16 my-2" Variant="Variant.Filled" Style="width:50%;" Href="@GetLoginURL()">
-                    <span>
-                        @Localizer["External user"]
-                        <span class="sr-only"></span>
-                    </span>
-                </DHButton> *@
             @* } *@
         </MudStack>
         <DHFooter />

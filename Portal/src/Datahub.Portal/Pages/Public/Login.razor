@@ -82,7 +82,7 @@
                 <GcdsButton Type="GcdsButtonType.Submit"
                             Role="GcdsButtonRole.Primary"
                             Disabled="@(_loggingIn || String.IsNullOrWhiteSpace(loginModel.Email) || !loginModel.Agreement || !IsGcEmail(loginModel.Email))">
-                    @(_loggingIn ? Localizer["Logging in..."] : Localizer["Login"])
+                    @(_loggingIn ? Localizer["Logging in..."] : Localizer["Log in"])
                 </GcdsButton>
                 <GcdsText Size="small">
                     <GcdsLink Href="@Localizer[PageRoutes.Login]"
