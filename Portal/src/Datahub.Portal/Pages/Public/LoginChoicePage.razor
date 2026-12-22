@@ -35,16 +35,15 @@
                     @Localizer["Government of Canada employee"]
             </GcdsButton>
 
-           @*  @if (_gccfEnabled)
-            { *@
-            <GcdsButton Type="GcdsButtonType.Link"
-                        Role="GcdsButtonRole.Primary"
-                        Size="GcdsButtonSize.Regular"
-                        Href="@GetLoginURL()">
-                    @Localizer["External user"]
-            </GcdsButton>
-
-            @* } *@
+           @if (_gccfEnabled)
+            {
+                <GcdsButton Type="GcdsButtonType.Link"
+                            Role="GcdsButtonRole.Primary"
+                            Size="GcdsButtonSize.Regular"
+                            Href="@GetLoginURL()">
+                        @Localizer["External user"]
+                </GcdsButton>
+            }
         </MudStack>
         <DHFooter />
     </MudPaper>
