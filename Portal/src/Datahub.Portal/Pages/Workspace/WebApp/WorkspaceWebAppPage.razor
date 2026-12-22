@@ -14,6 +14,8 @@
 @inject MicrosoftIdentityConsentAndConditionalAccessHandler _consentHandler
 @inject IWorkspaceWebAppManagementService _webAppMgmtService
 @inject IReverseProxyManagerService ReverseProxyManagerService
+@inject IReverseProxyConfigService ReverseProxyConfigService
+@inject NavigationManager NavigationManager
 
 @if (!_isElevated)
 {
@@ -190,7 +192,7 @@
     }
     @if (_resource is not null && _isConfigured)
     {
-        <EnvironmentVariablesTable resource="@_resource" projectAcronym="@WorkspaceAcronym" isEditable="true"
+        <EnvironmentVariablesTable resource="@_resource" projectAcronym="@WorkspaceAcronym" isEditable="true" webAppUrl="@WebAppUrl"
                                     @key="@_envVarTableVersion" @ref="@_envVarTable"/>
     }
     @if (_isConfigured)
@@ -259,6 +261,10 @@
 
     [Parameter, EditorRequired] public string WorkspaceAcronym { get; set; }
     [Parameter] public bool ElevatedWorkspaceAccessEnabled { get; set; } = false;
+
+    // The web app's address through the portal, set on the web app as FSDH_APP_PATH.
+    private string WebAppUrl => new Uri(NavigationManager.BaseUri).GetLeftPart(UriPartial.Authority)
+                                + ReverseProxyConfigService.BuildWebAppURL(WorkspaceAcronym);
 
     private string _webAppHost = "<web_app_host>";
     private string _webAppId = "<web_app_id>";
@@ -396,11 +402,11 @@
         switch (action.Method.Name)
         {
             case "Start":
-                await _webAppMgmtService.Start(webAppId, WorkspaceAcronym);
+                await _webAppMgmtService.Start(webAppId, WorkspaceAcronym, WebAppUrl);
                 _envVarTable.needsRestart = false;
                 break;
             case "Restart":
-                await _webAppMgmtService.Restart(webAppId, WorkspaceAcronym);
+                await _webAppMgmtService.Restart(webAppId, WorkspaceAcronym, WebAppUrl);
                 _envVarTable.needsRestart = false;
                 break;
             default:
@@ -505,7 +511,7 @@
         {
             await _webAppMgmtService.SaveConfiguration(WorkspaceAcronym, configuration);
             await _webAppMgmtService.FillSystemConfiguration(WorkspaceAcronym, configuration);
-            await _webAppMgmtService.Configure(WorkspaceAcronym, configuration);
+            await _webAppMgmtService.Configure(WorkspaceAcronym, configuration, WebAppUrl);
             ReverseProxyManagerService.ReloadConfiguration();
             _logger.LogInformation("Web app configuration processed");
             _snackbar.Add(Localizer["Web application configuration processed. It can take several minutes before your changes are applied."], Severity.Success);
