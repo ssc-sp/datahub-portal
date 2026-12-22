@@ -53,7 +53,7 @@ namespace Datahub.Functions.UnitTests
         /// based on https://medium.com/@carlosedgarnovo_56347/unit-testing-microsoft-graphserviceclient-in-c-net-d86a33e9158b
         /// </summary>
         /// <returns>Mock GraphServiceClient</returns>
-        public static GraphServiceClient MockGraphServiceClient()
+        public static GraphServiceClient MockGraphServiceClient(string? invitedUserId = "mockUser")
         {
             Mock<IRequestAdapter> _requestAdapterMock = new();
             Mock<ISerializationWriterFactory> _serializationWriterFactoryMock = new();
@@ -76,7 +76,7 @@ namespace Datahub.Functions.UnitTests
                Id = "mock-invitation-id",
                InviteRedeemUrl = "https://mocked-invite-link.com",
                Status = "Pending",
-               InvitedUser = new User { Id = "mockUser" }
+               InvitedUser = new User { Id = invitedUserId }
                // "mockUser" is used in CreateGraphUser to skip hard-to-mock call like follows:
                // await graphClient.Groups[$"{groupId}"].Members.Ref.PostAsync(requestBody);
            });

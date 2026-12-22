@@ -76,45 +76,42 @@ public partial class UserEnrollmentService : IUserEnrollmentService
         var jsonBody = new JsonObject(payload!);
         var url = _configuration.GraphInviteFunctionUrl;
 
-        var numberOfRetries = 0;
-        const int maxNumberOfRetries = 5;
-        string id = string.Empty, resultString = string.Empty;
-        
-        var content = new StringContent(jsonBody.ToString(), Encoding.UTF8, "application/json");
-        do
+        using var content = new StringContent(jsonBody.ToString(), Encoding.UTF8, "application/json");
+        using var client = _httpClientFactory.CreateClient();
+        // A failed response can follow a successful Graph invite. Replaying the POST can send duplicate email.
+        using var result = await client.PostAsync(url, content);
+        result.EnsureSuccessStatusCode();
+
+        var body = await result.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(body))
         {
-            try
-            {
-                using var client = _httpClientFactory.CreateClient();
-                var result = await client.PostAsync(url, content);
-                // ensure the result is ok
-                result.EnsureSuccessStatusCode();
+            throw new InvalidOperationException($"CreateGraphUser returned an empty response (HTTP {(int)result.StatusCode}).");
+        }
 
-                resultString = await result.Content.ReadAsStringAsync();
-
-                var resultJson = JsonNode.Parse(resultString);
-                id = resultJson?["data"]?["id"]?.ToString() ?? string.Empty;
-
-                // try to see if function wrapped it in a "Value" object
-                if (string.IsNullOrWhiteSpace(id))
-                {
-                    id = resultJson?["Value"]?["data"]?["id"]?.ToString() ?? string.Empty;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to send invite - retrying");
-                await Task.Delay(1000);
-            }
-        } while (string.IsNullOrWhiteSpace(id) && numberOfRetries++ < maxNumberOfRetries);
-
-        if (string.IsNullOrWhiteSpace(id))
+        JsonObject? response;
+        try
         {
-            throw new InvalidOperationException($"No ID available in response '{resultString}' from {url}");
+            response = JsonNode.Parse(body) as JsonObject;
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new InvalidOperationException("CreateGraphUser returned malformed JSON.", ex);
+        }
+
+        var id = ReadInvitedUserId(response) ?? ReadInvitedUserId(response?["Value"] as JsonObject);
+        if (id is null)
+        {
+            throw new InvalidOperationException("CreateGraphUser response is missing a valid data.id.");
         }
         
         _logger.LogInformation("Invite sent and received id {Id}",  id);
         return id;
+    }
+
+    private static string? ReadInvitedUserId(JsonObject? response)
+    {
+        return response?["data"] is JsonObject data && data["id"] is JsonValue value &&
+            value.TryGetValue<string>(out var id) && !string.IsNullOrWhiteSpace(id) ? id : null;
     }
 
     public async Task<string> InviteUserToGroup(string userId)
