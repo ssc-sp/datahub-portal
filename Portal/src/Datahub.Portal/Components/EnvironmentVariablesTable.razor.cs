@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Datahub.Application.Services.WebApp;
 using Datahub.Core.Model.Projects;
 using Datahub.Core.Utils;
 using Datahub.Shared.Entities;
@@ -210,6 +211,89 @@ namespace Datahub.Portal.Components
             {
                 _logger.LogError(e, "Error creating or updating environment variable.");
                 return false;
+            }
+        }
+
+        private bool _isSyncingDatabase;
+        private bool _databaseVariablesEnabled;
+
+        private IReadOnlyList<WebAppDefaultEnvironmentVariable> _defaultVariables = [];
+
+        private async Task<IReadOnlyList<WebAppDefaultEnvironmentVariable>> GetDefaultVariables()
+        {
+            try
+            {
+                return await _webAppMgmtService.GetDefaultEnvironmentVariables(projectAcronym, webAppUrl) ?? [];
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning(e, "Could not read the default environment variables for workspace {WorkspaceAcronym}", projectAcronym);
+                return [];
+            }
+        }
+
+        // A default the user replaced with their own variable stays listed, marked, so the precedence is visible.
+        private string FormatDefaultValue(WebAppDefaultEnvironmentVariable variable)
+        {
+            var value = variable.KeyVaultSecretName is null
+                ? variable.Value ?? string.Empty
+                : Localizer["Key Vault secret {0}", variable.KeyVaultSecretName].ToString();
+
+            return envVars.Any(userVariable => userVariable.Key == variable.Key)
+                ? Localizer["{0} (replaced by your own environment variable)", value].ToString()
+                : value;
+        }
+
+        private async Task<bool> GetDatabaseVariablesEnabled()
+        {
+            try
+            {
+                return await _webAppMgmtService.IsDatabaseEnvironmentVariablesEnabled(projectAcronym);
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning(e, "Could not read the database variables state for workspace {WorkspaceAcronym}", projectAcronym);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Turns the database connection variables on when the workspace has a PostgreSQL database and off when it
+        /// doesn't. They are applied at the next restart, like the other environment variables.
+        /// </summary>
+        private async Task SyncDatabaseVariablesAsync()
+        {
+            _isSyncingDatabase = true;
+            try
+            {
+                var wasEnabled = _databaseVariablesEnabled;
+                var hasDatabase = await _webAppMgmtService.SyncDatabaseEnvironmentVariables(projectAcronym);
+                _databaseVariablesEnabled = hasDatabase;
+                _defaultVariables = await GetDefaultVariables();
+
+                if (hasDatabase)
+                {
+                    needsRestart = true;
+                    _snackbar.Add(Localizer["The database variables are synced. Restart your web application to apply them."], Severity.Success);
+                }
+                else if (wasEnabled)
+                {
+                    needsRestart = true;
+                    _snackbar.Add(Localizer["This workspace has no database, so the database variables will be removed. Restart your web application to apply the change."], Severity.Success);
+                }
+                else
+                {
+                    _snackbar.Add(Localizer["This workspace has no database, so there are no database variables to add."], Severity.Info);
+                }
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to sync the database variables for workspace {WorkspaceAcronym}", projectAcronym);
+                _snackbar.Add(Localizer["Error syncing the database variables."], Severity.Error);
+            }
+            finally
+            {
+                _isSyncingDatabase = false;
             }
         }
 

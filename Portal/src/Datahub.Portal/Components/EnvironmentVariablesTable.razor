@@ -1,5 +1,6 @@
 @using Datahub.Core.Model.Projects
 @using Datahub.Application.Services.UserManagement
+@using Datahub.Application.Services.WebApp
 @using GcdsWrapper.Blazor
 
 @inject IKeyVaultUserService keyVaultUserService
@@ -7,6 +8,7 @@
 @inject ILogger<EnvironmentVariablesTable> _logger
 @inject ISnackbar _snackbar
 @inject IUserInformationService _userInformationService
+@inject IWorkspaceWebAppManagementService _webAppMgmtService
 
 <GcdsHeading Tag="h2">
   @Localizer["Environment variables"]
@@ -34,6 +36,37 @@ else
       @Localizer[_show ? "Hide environment variable values" : "Show environment variable values"]
     </GcdsButton>
   }
+
+    @if (_defaultVariables.Any())
+    {
+        <section id="default-environment-variables" aria-labelledby="default-environment-variables-heading" class="mt-6">
+            <GcdsHeading Id="default-environment-variables-heading" Tag="h3">
+                @Localizer["Environment variables set by FSDH"]
+            </GcdsHeading>
+            <GcdsText>
+                @Localizer["WebApp.EnvironmentVariables.SetByFsdhDescription"]
+            </GcdsText>
+            @* A plain table: the GCDS table always shows a row count, which adds nothing to this short fixed list. *@
+            <table id="default-environment-variables-table" class="default-environment-variables">
+                <caption class="sr-only">@Localizer["Environment variables set by FSDH"]</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Key"]</th>
+                        <th scope="col">@Localizer["Value"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var variable in _defaultVariables)
+                    {
+                        <tr>
+                            <th scope="row">@variable.Key</th>
+                            <td>@FormatDefaultValue(variable)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
 
   <DatahubAuthView AuthLevel="DatahubAuthView.AuthLevels.WorkspaceAdmin" ProjectAcronym="@projectAcronym"
                    ElevatedWorkspaceAccessEnabled="true">
@@ -82,10 +115,18 @@ else
             </div>
           }
 
-          <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary" Disabled="@_isSaving"
-                      OnClick="StartAddingEnvironmentVariable">
-            @Localizer["Add environment variable"]
-          </GcdsButton>
+            <div class="d-flex flex-wrap gap-2">
+                <GcdsButton Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary" Disabled="@(_isSaving || _isSyncingDatabase)"
+                    OnClick="StartAddingEnvironmentVariable">
+                    @Localizer["Add environment variable"]
+                </GcdsButton>
+                <MudTooltip Text="@Localizer["WebApp.EnvironmentVariables.SyncDatabaseVariablesTooltip"]" ShowOnFocus="true" Placement="Placement.Top">
+                    <GcdsButton Id="sync-database-variables-button" Type="GcdsButtonType.Button" Role="GcdsButtonRole.Secondary"
+                        Disabled="@(_isSaving || _isSyncingDatabase)" OnClick="SyncDatabaseVariablesAsync">
+                        @Localizer[_isSyncingDatabase ? "Syncing..." : "Sync database variables"]
+                    </GcdsButton>
+                </MudTooltip>
+            </div>
         </section>
       }
 
@@ -103,6 +144,8 @@ else
   [Parameter] public Project_Resources2 resource { get; set; } = null!;
   [Parameter] public string projectAcronym { get; set; } = string.Empty;
   [Parameter] public bool isEditable { get; set; }
+    // The web app's address through the portal, shown as FSDH_APP_PATH.
+    [Parameter] public string? webAppUrl { get; set; }
 
   public List<KeyValuePair> envVars = [];
   private bool _show = false;
@@ -173,6 +216,8 @@ else
           .FirstOrDefault(u => u.PortalUser.Id == currentUser.Id &&
                                u.Project.Project_Acronym_CD == projectAcronym);
       envVars = await GetEnvironmentVariables();
+      _databaseVariablesEnabled = isEditable && await GetDatabaseVariablesEnabled();
+        _defaultVariables = await GetDefaultVariables();
       loading = false;
       StateHasChanged();
     }
