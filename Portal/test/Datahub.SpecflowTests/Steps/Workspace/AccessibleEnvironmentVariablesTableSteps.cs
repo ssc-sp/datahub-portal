@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bunit;
 using Datahub.Application.Services.Security;
 using Datahub.Application.Services.UserManagement;
+using Datahub.Application.Services.WebApp;
 using Datahub.Core.Data;
 using Datahub.Core.Model.Context;
 using Datahub.Core.Model.Projects;
@@ -27,7 +28,10 @@ namespace Datahub.SpecflowTests.Steps.Workspace;
 public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, IDisposable
 {
     private const string WorkspaceAcronym = "ENVTEST";
+    private const string WebAppUrl = "https://portal.test/app/ENVTEST/";
     private readonly IKeyVaultUserService _keyVault = Substitute.For<IKeyVaultUserService>();
+    private readonly IWorkspaceWebAppManagementService _webAppManagement = Substitute.For<IWorkspaceWebAppManagementService>();
+    private List<WebAppDefaultEnvironmentVariable> _defaultVariables = [];
     private IRenderedComponent<EnvironmentVariablesTable>? _component;
 
     [Given("environment variables are displayed for an administrator")]
@@ -41,6 +45,46 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
     [Given("no environment variables are displayed for an administrator")]
     public void GivenNoEnvironmentVariablesAreDisplayedForAnAdministrator()
         => RenderTable(RoleNames.Admin, RoleConstants.ADMIN_SUFFIX, []);
+
+    [Given("environment variables set by FSDH are displayed for a guest")]
+    public void GivenEnvironmentVariablesSetByFsdhAreDisplayedForAGuest()
+    {
+        _defaultVariables =
+            [
+                new("FSDH_WORKSPACE", WorkspaceAcronym),
+                new("FSDH_APP_PATH", WebAppUrl),
+                new("PGDATABASE", "fsdh"),
+                new("PGPASSWORD", null, "datahub-psql-password")
+            ];
+        RenderTable(RoleNames.Guest, RoleConstants.GUEST_SUFFIX, ["API_KEY", "PGDATABASE"]);
+    }
+
+    [Then("the environment variables set by FSDH are listed in a read-only table")]
+    public void ThenTheEnvironmentVariablesSetByFsdhAreListedInAReadOnlyTable()
+    {
+        var component = GetComponent();
+        component.Find("#default-environment-variables-heading").TextContent.Trim()
+            .Should().Be("Environment variables set by FSDH");
+
+        component.FindComponents<GcdsTable>().Should().ContainSingle("the GCDS table is only for the user's own variables");
+        component.Find("#default-environment-variables-table caption").TextContent.Trim()
+            .Should().Be("Environment variables set by FSDH");
+        component.FindAll("#default-environment-variables-table thead th[scope='col']").Select(th => th.TextContent.Trim())
+            .Should().Equal("Key", "Value");
+        var rows = GetDefaultRows();
+        rows.Keys.Should().Equal("FSDH_WORKSPACE", "FSDH_APP_PATH", "PGDATABASE", "PGPASSWORD");
+        rows["FSDH_WORKSPACE"].Should().Be(WorkspaceAcronym);
+        rows["FSDH_APP_PATH"].Should().Be(WebAppUrl);
+        component.FindComponents<GcdsButton>().Should().BeEmpty();
+    }
+
+    [Then("values from Key Vault show only the secret name")]
+    public void ThenValuesFromKeyVaultShowOnlyTheSecretName()
+        => GetDefaultRows()["PGPASSWORD"].Should().Be("Key Vault secret datahub-psql-password");
+
+    [Then("a variable the user replaced with their own is marked")]
+    public void ThenAVariableTheUserReplacedWithTheirOwnIsMarked()
+        => GetDefaultRows()["PGDATABASE"].Should().Be("fsdh (replaced by your own environment variable)");
 
     [Then("a single GCDS environment variables table is displayed")]
     public void ThenASingleGcdsEnvironmentVariablesTableIsDisplayed()
@@ -179,6 +223,8 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
         Services.AddSingleton(_keyVault);
         Services.AddSingleton(Substitute.For<ILogger<EnvironmentVariablesTable>>());
         Services.AddSingleton(Substitute.For<ISnackbar>());
+        Services.AddSingleton(_webAppManagement);
+        _webAppManagement.GetDefaultEnvironmentVariables(WorkspaceAcronym, WebAppUrl).Returns(_defaultVariables);
 
         _keyVault.GetSecretAsync(WorkspaceAcronym, "api-key").Returns("private-value");
         _keyVault.GetSecretAsync(WorkspaceAcronym, "missing-key").Returns((string?)null);
@@ -190,7 +236,8 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
         _component = Render<EnvironmentVariablesTable>(parameters => parameters
             .Add(component => component.resource, resource)
             .Add(component => component.projectAcronym, WorkspaceAcronym)
-            .Add(component => component.isEditable, true));
+            .Add(component => component.isEditable, true)
+            .Add(component => component.webAppUrl, WebAppUrl));
     }
 
     private Project_Resources2 CreateDatabase(PortalUser user, RoleNames roleName, string[] environmentVariableKeys)
@@ -260,6 +307,12 @@ public sealed class AccessibleEnvironmentVariablesTableSteps : BunitTestSteps, I
         => GetComponent().FindComponents<GcdsInput>().Single(input => input.Instance.Id == id);
 
     private GcdsTable GetTable() => GetComponent().FindComponent<GcdsTable>().Instance;
+
+    // Keeps the row order, so the order the variables are listed in can be checked.
+    private Dictionary<string, string> GetDefaultRows()
+        => GetComponent().FindAll("#default-environment-variables-table tbody tr").ToDictionary(
+            row => row.QuerySelector("th[scope='row']")!.TextContent.Trim(),
+            row => row.QuerySelector("td")!.TextContent.Trim());
 
     private IRenderedComponent<EnvironmentVariablesTable> GetComponent()
         => _component ?? throw new InvalidOperationException("The environment variables table has not been rendered.");
