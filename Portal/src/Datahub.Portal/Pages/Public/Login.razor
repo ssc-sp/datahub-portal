@@ -49,7 +49,7 @@
                     }
                     <GcdsInput Id="entra-login"
                                Name="entra-login"
-                               Label="@Localizer["Email address"]"
+                               Label="@Localizer["Email"]"
                                HideLabel="true"
                                InputMode="GcdsInputMode.Email"
                                class="form-control"
@@ -103,7 +103,7 @@
     private bool _loggingIn;
 
     private IReadOnlyCollection<GcdsCheckboxOption> TermsConditionsOptions =>
-        [new("terms-conditions-options", Localizer["I agree"], "agree")];
+        [new("terms-conditions-options", "terms-conditions-options", "agree")];
 
     private string[] TermsConditionsValue = [];
 
