@@ -47,6 +47,7 @@
                             @Localizer["Please sign in using a valid Government of Canada email address."]
                         </GcdsErrorMessage>   
                     }
+                    <span id="Email">
                     <GcdsInput Id="Email"
                                Name="entra-login"
                                Label="@Localizer["Email"]"
@@ -54,6 +55,7 @@
                                InputMode="GcdsInputMode.Email"
                                class="form-control"
                                @bind-Value="loginModel.Email" />
+                    </span>
                 </div>
                 <div class="form-group">
                     <MudStack Row>
