@@ -180,12 +180,7 @@ namespace Datahub.Tests
             // Act
             var cut = ctx.Render<Login>(parameters => parameters.Add(p => p.redirectUri, "https://sso_url"));
 
-            //var emailInput = cut.Find("#Email");
-            //emailInput.Change(email);
             _loginPage.loginModel.Email = email;
-            //var emailInput = _loginPage.FindComponent<GcdsInput>();
-
-            //emailInput.Instance.Value = email;
 
             cut.Instance.HandleLogin();
 
@@ -236,13 +231,7 @@ namespace Datahub.Tests
             navManager.NavigateTo(uri);
             var cut = ctx.Render<Login>();
 
-            //var emailInput = _loginPage.FindComponent<GcdsInput>();
-
-            //emailInput.Instance.Value = email;
             _loginPage.loginModel.Email = email;
-
-            //var emailInput = cut.Find("#Email");
-            //emailInput.Change(email);
 
             cut.Instance.HandleLogin();
 
