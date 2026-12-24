@@ -1,5 +1,6 @@
 @page "/login"
 @page "/connexion"
+@using GcdsWrapper.Blazor
 @layout BarebonesPublicLayout
 @inject NavigationManager _navigationManager
 @inject IUserInformationService _userInformationService
@@ -22,25 +23,26 @@
             <DHMainContentTitle Title="@Localizer["MainTitle"]" />
         </MudStack>
         <MudStack AlignItems="AlignItems.Center" Class="mt-4" Style="width: 100%">
-            <MudText Typo="Typo.h5" Class="text-center">
+            <GcdsText Size="regular" class="text-center">
                 <strong>
                     @Localizer["Log in as:"]
                 </strong>
-            </MudText>
-            <DHButton Class="px-16 my-2" Variant="Variant.Filled" Color="Color.Primary" Style="width:50%;" Href="@Localizer[PageRoutes.LoginEntra]">
-                <span>
+            </GcdsText>
+            <GcdsButton Type="GcdsButtonType.Link"
+                        Role="GcdsButtonRole.Primary"
+                        Size="GcdsButtonSize.Regular"
+                        Href="@Localizer[PageRoutes.LoginEntra]">
                     @Localizer["Government of Canada employee"]
-                    <span class="sr-only"></span>
-                </span>
-            </DHButton>
-            @if (_gccfEnabled)
+            </GcdsButton>
+
+           @if (_gccfEnabled)
             {
-				<DHButton Class="px-16 my-2" Variant="Variant.Filled" Style="width:50%;" Href="@GetLoginURL()">
-                    <span>
+                <GcdsButton Type="GcdsButtonType.Link"
+                            Role="GcdsButtonRole.Primary"
+                            Size="GcdsButtonSize.Regular"
+                            Href="@GetLoginURL()">
                         @Localizer["External user"]
-                        <span class="sr-only"></span>
-                    </span>
-                </DHButton>
+                </GcdsButton>
             }
         </MudStack>
         <DHFooter />

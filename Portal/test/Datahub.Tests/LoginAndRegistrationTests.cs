@@ -12,6 +12,7 @@ using Datahub.Core.Services.CatalogSearch;
 using Datahub.Core.Services.UserManagement;
 using Datahub.Portal.Pages.Public;
 using Datahub.Tests.Portal;
+using GcdsWrapper.Blazor;
 using MassTransit;
 using MediatR;
 using Microsoft.AspNetCore.Components;
@@ -27,6 +28,7 @@ using Moq;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
+using StackExchange.Profiling.Internal;
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
@@ -40,6 +42,7 @@ namespace Datahub.Tests
         private IDbContextFactory<DatahubProjectDBContext> dbFactory;
         private readonly IDbContextFactory<DatahubProjectDBContext> _dbConextFactoryMock;
         private readonly IWebHostEnvironment _hostingMock;
+        private Login? _loginPage;
         private readonly Mock<IDatahubCatalogSearch> _datahubCatalogSearchMock;
         private readonly Mock<IDatahubAuditingService> _auditingServiceMock;
         private readonly Mock<IUserInformationService> _userInformationMock;
@@ -86,6 +89,9 @@ namespace Datahub.Tests
             _hostingMock = Substitute.For<IWebHostEnvironment>();
 
             _component = new RegisterPage();
+
+            _loginPage = new Login();
+
         }
 
         private Bunit.BunitContext SetupBunitContext(bool includeHttpClientFactory = false)
@@ -174,8 +180,7 @@ namespace Datahub.Tests
             // Act
             var cut = ctx.Render<Login>(parameters => parameters.Add(p => p.redirectUri, "https://sso_url"));
 
-            var emailInput = cut.Find("#Email");
-            emailInput.Change(email);
+            _loginPage.loginModel.Email = email;
 
             cut.Instance.HandleLogin();
 
@@ -226,8 +231,7 @@ namespace Datahub.Tests
             navManager.NavigateTo(uri);
             var cut = ctx.Render<Login>();
 
-            var emailInput = cut.Find("#Email");
-            emailInput.Change(email);
+            _loginPage.loginModel.Email = email;
 
             cut.Instance.HandleLogin();
 
