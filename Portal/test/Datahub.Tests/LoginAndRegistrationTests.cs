@@ -28,6 +28,7 @@ using Moq;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
+using StackExchange.Profiling.Internal;
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
@@ -41,7 +42,7 @@ namespace Datahub.Tests
         private IDbContextFactory<DatahubProjectDBContext> dbFactory;
         private readonly IDbContextFactory<DatahubProjectDBContext> _dbConextFactoryMock;
         private readonly IWebHostEnvironment _hostingMock;
-        private IRenderedComponent<Login>? _loginPage;
+        private Login? _loginPage;
         private readonly Mock<IDatahubCatalogSearch> _datahubCatalogSearchMock;
         private readonly Mock<IDatahubAuditingService> _auditingServiceMock;
         private readonly Mock<IUserInformationService> _userInformationMock;
@@ -88,6 +89,9 @@ namespace Datahub.Tests
             _hostingMock = Substitute.For<IWebHostEnvironment>();
 
             _component = new RegisterPage();
+
+            _loginPage = new Login();
+
         }
 
         private Bunit.BunitContext SetupBunitContext(bool includeHttpClientFactory = false)
@@ -178,9 +182,10 @@ namespace Datahub.Tests
 
             //var emailInput = cut.Find("#Email");
             //emailInput.Change(email);
-            var emailInput = _loginPage.FindComponent<GcdsInput>();
+            _loginPage.loginModel.Email = email;
+            //var emailInput = _loginPage.FindComponent<GcdsInput>();
 
-            emailInput.Instance.Value = email;
+            //emailInput.Instance.Value = email;
 
             cut.Instance.HandleLogin();
 
@@ -231,9 +236,10 @@ namespace Datahub.Tests
             navManager.NavigateTo(uri);
             var cut = ctx.Render<Login>();
 
-            var emailInput = _loginPage.FindComponent<GcdsInput>();
+            //var emailInput = _loginPage.FindComponent<GcdsInput>();
 
-            emailInput.Instance.Value = email;
+            //emailInput.Instance.Value = email;
+            _loginPage.loginModel.Email = email;
 
             //var emailInput = cut.Find("#Email");
             //emailInput.Change(email);
