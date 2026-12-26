@@ -1493,14 +1493,14 @@ dev = ["bumpver", "isort", "mypy", "pylint", "pytest", "yapf"]
 
 [[package]]
 name = "msgraph-sdk"
-version = "1.65.0"
+version = "1.67.0"
 description = "The Microsoft Graph Python SDK"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "msgraph_sdk-1.65.0-py3-none-any.whl", hash = "sha256:543975b8ea5c6c94ac443be03a6f2429a6a6d7c1c4b90f08c382f211937f3dc1"},
-    {file = "msgraph_sdk-1.65.0.tar.gz", hash = "sha256:4725563a199234ff360089ed632e71dfb0d718107ed08ac1e16e29d2214503f3"},
+    {file = "msgraph_sdk-1.67.0-py3-none-any.whl", hash = "sha256:c5ca54579db5b7af8b138893d64a79372e4e88eb7e2a986a6e5e41ab4ebc298c"},
+    {file = "msgraph_sdk-1.67.0.tar.gz", hash = "sha256:895fa3bb79f7151e26f642fc47aea0be0df973907757d934177ddca1fa176dc2"},
 ]
 
 [package.dependencies]
